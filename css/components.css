@@ -100,6 +100,9 @@ textarea {
 }
 .related-chip:hover { background: var(--accent-soft); }
 
+/* R18 — symbol labels: genomic/algebraic symbols (AA/Aa/aa, p/q, a/A) must not use text-transform */
+.sym { text-transform: none; font-style: normal; }
+
 /* Loading state */
 .loading { font-size: 14px; color: var(--muted); padding: 24px; text-align: center; }
 
