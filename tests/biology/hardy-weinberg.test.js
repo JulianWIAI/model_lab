@@ -13,6 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HardyWeinbergModel } from '../../js/benches/biology/genetics/hardy-weinberg/HardyWeinbergModel.js';
+import { RootFinding } from '../../js/core/RootFinding.js';
 
 function near(got, want, tol, label) {
   assert.ok(
@@ -155,4 +156,82 @@ test('history[0] === p0 and history[1] set after first step', () => {
   assert.equal(m.history[0], 0.6);
   m.step();
   assert.ok(m.history[1] > 0.6, 'p should increase when aa selected against');
+});
+
+// ── A4-1: Tick-rate ratio (speed 1:10:100) ────────────────────────────────────
+// The HW bench uses _stepsPerFrame. Test that calling step() N times at speed S
+// gives S×N generations. This is a deterministic check — no stochastic tolerance needed.
+
+test('speed 1/10/100: generation count ratio is exactly 1:10:100', () => {
+  const framesPerRun = 20;
+  const speeds = [1, 10, 100];
+  const generationCounts = speeds.map(speed => {
+    const m = new HardyWeinbergModel({ p: 0.5, wAA: 1.1, wAa: 1.0, waa: 0.9 });
+    for (let frame = 0; frame < framesPerRun; frame++) {
+      for (let s = 0; s < speed; s++) {
+        m.step();
+      }
+    }
+    return m.generation;
+  });
+  // speed=1: framesPerRun×1 = 20
+  // speed=10: framesPerRun×10 = 200
+  // speed=100: framesPerRun×100 = 2000
+  assert.strictEqual(generationCounts[0], framesPerRun * 1, `speed=1: expected ${framesPerRun}`);
+  assert.strictEqual(generationCounts[1], framesPerRun * 10, `speed=10: expected ${framesPerRun * 10}`);
+  assert.strictEqual(generationCounts[2], framesPerRun * 100, `speed=100: expected ${framesPerRun * 100}`);
+  // Ratio checks (within 10% as spec'd, but exact here since deterministic)
+  const ratio10 = generationCounts[1] / generationCounts[0];
+  const ratio100 = generationCounts[2] / generationCounts[0];
+  assert.ok(ratio10 >= 9 && ratio10 <= 11, `ratio 10/1 = ${ratio10}, expected [9,11]`);
+  assert.ok(ratio100 >= 90 && ratio100 <= 110, `ratio 100/1 = ${ratio100}, expected [90,110]`);
+});
+
+// ── A4-2: Equilibrium via Brent root finding ──────────────────────────────────
+// For overdominance (wAa > wAA, wAa > waa), the equilibrium satisfies:
+//   Δp = 0 → p*(wAA-wAa) + (1-p*)(wAa-waa) contributions balance
+//   Fixed-point: p* = f(p*) where f(p) = (p²·wAA + p·(1-p)·wAa) / w̄(p)
+//   Equivalently: g(p) = f(p) - p = 0
+// Use Brent on g(p) over [0.01, 0.99] and compare to model.equilibrium().
+
+test('equilibrium() matches Brent root for overdominance (wAA=1, wAa=1.5, waa=0.8)', () => {
+  // RootFinding imported at top of file
+  const wAA = 1, wAa = 1.5, waa = 0.8;
+  const m = new HardyWeinbergModel({ p: 0.3, wAA, wAa, waa, mu: 0, nu: 0, migrationRate: 0 });
+
+  // g(p) = next_p - p = 0 at equilibrium
+  const g = (p) => {
+    const q = 1 - p;
+    const wBar = p * p * wAA + 2 * p * q * wAa + q * q * waa;
+    if (wBar === 0) return 0;
+    const pNext = (p * p * wAA + p * q * wAa) / wBar;
+    return pNext - p;
+  };
+
+  const brentEq = RootFinding.brent(g, 0.01, 0.99, 1e-12);
+  const modelEq = m.equilibrium(1e-12, 200000);
+
+  assert.ok(Math.abs(brentEq - modelEq) < 1e-8,
+    `Brent eq = ${brentEq}, model eq = ${modelEq}, diff = ${Math.abs(brentEq - modelEq)}`);
+});
+
+test('equilibrium() matches Brent root for mutation-selection balance', () => {
+  // RootFinding imported at top of file
+  const wAA = 1, wAa = 1, waa = 0, mu = 0.001, nu = 0;
+  const m = new HardyWeinbergModel({ p: 0.9, wAA, wAa, waa, mu, nu, migrationRate: 0 });
+
+  // One-generation map including selection + mutation
+  const g = (p) => {
+    const q = 1 - p;
+    const wBar = p * p * wAA + 2 * p * q * wAa + q * q * waa;
+    let pNew = wBar > 0 ? (p * p * wAA + p * q * wAa) / wBar : p;
+    pNew = pNew * (1 - mu) + (1 - pNew) * nu;
+    return pNew - p;
+  };
+
+  const brentEq = RootFinding.brent(g, 0.5, 0.999999, 1e-12);
+  const modelEq = m.equilibrium(1e-12, 200000);
+
+  assert.ok(Math.abs(brentEq - modelEq) < 1e-8,
+    `Brent eq = ${brentEq}, model eq = ${modelEq}, diff = ${Math.abs(brentEq - modelEq)}`);
 });
