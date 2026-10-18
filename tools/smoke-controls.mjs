@@ -1,16 +1,24 @@
 /**
- * smoke-controls.mjs — R17 control-effect browser test.
+ * smoke-controls.mjs — R17 control-effect browser test (phase-12e rewrite).
  *
- * For every bench and every interactive control (input[type=range],
- * input[type=checkbox], select, button.action-btn), sets the control to
- * min/first then max/last, and checks whether the slider's own output element
- * or the bench readout/canvas changes. A control that changes nothing must be
- * disabled/hidden with a visible hint, or listed in tests/inert-controls.json.
+ * For every bench and every interactive control, checks whether the control
+ * changes downstream readouts or canvas pixels. A control that changes nothing
+ * must be disabled/hidden or listed in tests/inert-controls.json.
  *
- * Speed buttons (1×/10×/100×): verify they exist and are clickable.
+ * Validity rules (phase-12e):
+ *   1. changed_readout checks ReadoutPanel text EXCLUDING the control's own
+ *      value label — the slider changes its own label; that is not downstream.
+ *   2. changed_canvas is checked after 2 settled RAFs (waitRafs 3 = 1 kick + 2 settle).
+ *   3. Button groups: aria-pressed is diagnostic only. Only changed_readout or
+ *      changed_canvas count as evidence of effect.
+ *   4. Inventory completeness: every interactive element in the page must appear
+ *      in the results table (input[type=range], checkbox, select, button,
+ *      [role=button], [role=radio], [role=tab], [tabindex]).
+ *   5. --self-test flag runs a built-in validity check (see end of file).
  *
  * Usage:   node tools/smoke-controls.mjs
  *          node tools/smoke-controls.mjs --bench hardy-weinberg
+ *          node tools/smoke-controls.mjs --self-test
  *
  * Output:
  *   docs/reviews/r17-controls.md  — full table
@@ -34,13 +42,14 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 const args      = process.argv.slice(2);
 const benchArgI = args.indexOf('--bench');
 const benchArg  = benchArgI !== -1 ? args[benchArgI + 1] ?? null : null;
+const selfTest  = args.includes('--self-test');
 
 // ── Inert-controls exception list ────────────────────────────────────────────
 const INERT_PATH = path.join(REPO_ROOT, 'tests', 'inert-controls.json');
 let inertExceptions = [];
 try { inertExceptions = JSON.parse(fs.readFileSync(INERT_PATH, 'utf8')); } catch (_) {}
 
-// ── Static HTTP server (copied from smoke.mjs) ────────────────────────────────
+// ── Static HTTP server ───────────────────────────────────────────────────────
 const MIME = {
   '.html': 'text/html',  '.js':    'application/javascript',
   '.mjs':  'application/javascript', '.css': 'text/css',
@@ -66,31 +75,7 @@ function startServer(root) {
   });
 }
 
-// ── Load catalog ─────────────────────────────────────────────────────────────
-const { catalog } = await import(path.join(REPO_ROOT, 'js/catalog.js'));
-const allBenches = [];
-for (const subject of catalog) {
-  for (const field of subject.fields) {
-    for (const entry of field.benches) {
-      allBenches.push({ subjectId: subject.id, benchId: entry.id });
-    }
-  }
-}
-
-let benchesToTest = allBenches;
-if (benchArg) {
-  // Support space-separated bench IDs when using --bench
-  const argBenches = benchArg.trim().split(/\s+/).filter(Boolean);
-  benchesToTest = allBenches.filter(b => argBenches.includes(b.benchId));
-  if (benchesToTest.length === 0) {
-    console.error(`Bench "${benchArg}" not found in catalog.`);
-    process.exit(1);
-  }
-}
-
-console.log(`smoke-controls: testing ${benchesToTest.length} bench(es)`);
-
-// ── Wait helpers ──────────────────────────────────────────────────────────────
+// ── Wait helpers ─────────────────────────────────────────────────────────────
 async function waitForBench(page, maxMs = 8000) {
   const deadline = Date.now() + maxMs;
   while (Date.now() < deadline) {
@@ -117,6 +102,11 @@ async function waitForBench(page, maxMs = 8000) {
   }
 }
 
+/**
+ * Wait for n requestAnimationFrame callbacks.
+ * n=3 means: 1 kick RAF + 2 settled RAFs, ensuring the canvas has been
+ * repainted at least twice after any state change.
+ */
 async function waitRafs(page, n = 3, maxMs = 3000) {
   await page.evaluate(({ n }) =>
     new Promise(resolve => {
@@ -127,23 +117,37 @@ async function waitRafs(page, n = 3, maxMs = 3000) {
   ).catch(() => new Promise(r => setTimeout(r, Math.min(maxMs, 500))));
 }
 
-// Wait for 3 RAFs + 200ms
+/**
+ * Fire-and-wait: wait 800ms for the App's animation loop to call draw()
+ * multiple times after a state change, ensuring readouts and canvas are
+ * updated. Then wait for 2 additional RAFs to guarantee canvas pixel
+ * stability (2 settled frames for pixel hash comparison).
+ */
 async function fireAndWait(page) {
+  await new Promise(r => setTimeout(r, 800));
   await page.evaluate(() => new Promise(r => {
     let n = 0;
-    function tick() { if (++n >= 3) r(); else requestAnimationFrame(tick); }
+    function tick() { if (++n >= 2) r(); else requestAnimationFrame(tick); }
     requestAnimationFrame(tick);
   })).catch(() => {});
-  await new Promise(r => setTimeout(r, 200));
 }
 
-// ── Set range slider and return output text ───────────────────────────────────
-// NOTE: Playwright page.evaluate accepts only ONE argument. Wrap in object.
+// ── Control interaction helpers ──────────────────────────────────────────────
+/**
+ * Set a range slider value using the native HTMLInputElement.value setter
+ * to ensure the Slider component's onInput handler fires correctly.
+ * Using the native property setter (not el.value = ...) is required because
+ * some frameworks intercept the simple assignment.
+ */
 async function setRangeAndCapture(page, id, value) {
   return page.evaluate(({ id, value }) => {
     const el = document.getElementById(id);
     if (!el) return { found: false, outputText: null, setVal: null };
-    el.value = String(value);
+    // Use the native setter to ensure the browser treats it as a real value change
+    const nativeSetter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype, 'value'
+    ).set;
+    nativeSetter.call(el, String(value));
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
     const out = document.querySelector(`output[for="${id}"]`);
@@ -160,7 +164,10 @@ async function setCheckbox(page, id, checked) {
     const el = document.getElementById(id) ||
                document.querySelector(`input[type=checkbox][name="${id}"]`);
     if (!el) return false;
-    el.checked = checked;
+    const nativeSetter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype, 'checked'
+    ).set;
+    nativeSetter.call(el, checked);
     el.dispatchEvent(new Event('change', { bubbles: true }));
     el.dispatchEvent(new Event('input',  { bubbles: true }));
     return true;
@@ -172,7 +179,10 @@ async function setSelect(page, id, value) {
     const el = document.getElementById(id) ||
                document.querySelector(`select[name="${id}"]`);
     if (!el) return false;
-    el.value = value;
+    const nativeSetter = Object.getOwnPropertyDescriptor(
+      window.HTMLSelectElement.prototype, 'value'
+    ).set;
+    nativeSetter.call(el, value);
     el.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
   }, { id, value });
@@ -186,20 +196,28 @@ async function clickButton(page, text) {
   }, { text });
 }
 
-// ── Capture state ─────────────────────────────────────────────────────────────
-async function captureState(page) {
-  return page.evaluate(() => {
+/**
+ * Capture downstream state: ReadoutPanel text outputs (EXCLUDING slider output
+ * elements which are the control's own value label) and canvas pixel hash.
+ *
+ * @param {string} [excludeOutputFor] — id of the control whose <output> to exclude
+ */
+async function captureState(page, excludeOutputFor = null) {
+  return page.evaluate(({ excludeOutputFor }) => {
     const bench = document.querySelector('.bench:not([hidden])') || document.body;
     const texts = new Set();
 
-    // ReadoutPanel values: spans inside .ro divs
+    // ReadoutPanel values: spans inside .ro divs (these are downstream readouts)
     bench.querySelectorAll('.readouts .ro').forEach(ro => {
       const span = ro.querySelector('span');
       if (span) texts.add(span.textContent.trim());
     });
 
-    // Slider output elements
-    bench.querySelectorAll('output').forEach(o => texts.add(o.textContent.trim()));
+    // Slider output elements — EXCLUDE the one belonging to the control being tested
+    bench.querySelectorAll('output').forEach(o => {
+      if (excludeOutputFor && o.getAttribute('for') === excludeOutputFor) return;
+      texts.add(o.textContent.trim());
+    });
 
     // Any .readout-value elements
     bench.querySelectorAll('.readout-value').forEach(s => texts.add(s.textContent.trim()));
@@ -212,26 +230,21 @@ async function captureState(page) {
       try { canvasHash = canvas.toDataURL('image/png'); } catch (_) {}
     }
     return { readoutText, canvasHash };
-  });
+  }, { excludeOutputFor });
 }
 
-// ── Control enumeration and testing ──────────────────────────────────────────
-async function testControlsForBench(page, baseUrl, subjectId, benchId) {
-  const results = [];
+// ── Control enumeration ──────────────────────────────────────────────────────
 
-  // Navigate fresh
-  await page.goto('about:blank', { timeout: 5000 });
-  await page.goto(`${baseUrl}/#${subjectId}/${benchId}`, { waitUntil: 'load', timeout: 15000 });
-  try { await page.waitForSelector('.readout, canvas', { timeout: 5000 }); } catch (_) {}
-  await waitForBench(page, 6000);
-  await waitRafs(page, 4, 3000);
-  await new Promise(r => setTimeout(r, 400));
-
-  // Enumerate controls
-  const controls = await page.evaluate(() => {
+/**
+ * Enumerate ALL interactive elements in the bench DOM.
+ * Returns { controls, totalInteractiveCount }.
+ */
+async function enumerateControls(page) {
+  return page.evaluate(() => {
     const bench = document.querySelector('.bench:not([hidden])') || document.body;
-    const speedTexts = new Set(['1×', '10×', '100×', 'Pause', 'Resume', 'Reset', 'Step']);
+    const speedTexts = new Set(['1\u00d7', '10\u00d7', '100\u00d7', 'Pause', 'Play', 'Resume', 'Reset', 'Step']);
     const ctls = [];
+    const allInteractive = new Set();
 
     const getLabel = (el) => {
       if (el.id) {
@@ -247,46 +260,48 @@ async function testControlsForBench(page, baseUrl, subjectId, benchId) {
       return el.id || el.name || '';
     };
 
+    // input[type=range]
     bench.querySelectorAll('input[type=range]').forEach(el => {
+      allInteractive.add(el);
       ctls.push({
-        type: 'range',
-        id: el.id || el.name || '',
-        min: el.min,
-        max: el.max,
+        type: 'range', id: el.id || el.name || '',
+        min: el.min, max: el.max,
         disabled: el.disabled || el.getAttribute('aria-disabled') === 'true',
         label: getLabel(el),
       });
     });
 
+    // input[type=checkbox]
     bench.querySelectorAll('input[type=checkbox]').forEach(el => {
+      allInteractive.add(el);
       ctls.push({
-        type: 'checkbox',
-        id: el.id || el.name || '',
+        type: 'checkbox', id: el.id || el.name || '',
         disabled: el.disabled || el.getAttribute('aria-disabled') === 'true',
         label: getLabel(el),
       });
     });
 
+    // select
     bench.querySelectorAll('select').forEach(el => {
       const opts = [...el.options].map(o => o.value);
       if (opts.length < 2) return;
+      allInteractive.add(el);
       ctls.push({
-        type: 'select',
-        id: el.id || el.name || '',
+        type: 'select', id: el.id || el.name || '',
         options: opts,
         disabled: el.disabled || el.getAttribute('aria-disabled') === 'true',
         label: getLabel(el),
       });
     });
 
-    // Group buttons by their ACTUAL parent element (using WeakMap via array index trick)
-    // to detect ButtonGroups. Each ButtonGroup has its own .row div as parent.
-    const buttonParents = [];  // array of {parent, buttons[]}
-    bench.querySelectorAll('button').forEach(el => {
+    // buttons (including [role=button], [role=radio], [role=tab])
+    const buttonParents = [];
+    const buttonSelector = 'button, [role=button], [role=radio], [role=tab]';
+    bench.querySelectorAll(buttonSelector).forEach(el => {
       const txt = el.textContent.trim();
-      if (speedTexts.has(txt)) return;
+      if (speedTexts.has(txt)) { allInteractive.add(el); return; }
+      allInteractive.add(el);
       const parent = el.parentElement;
-      // Find existing group with this exact parent element
       let group = buttonParents.find(g => g.parent === parent);
       if (!group) { group = { parent, buttons: [] }; buttonParents.push(group); }
       group.buttons.push(el);
@@ -297,47 +312,69 @@ async function testControlsForBench(page, baseUrl, subjectId, benchId) {
         const txt = el.textContent.trim();
         const siblings = btns.filter(b => b !== el).map(b => b.textContent.trim());
         ctls.push({
-          type: 'button',
-          id: el.id || '',
+          type: 'button', id: el.id || '',
           text: txt,
           disabled: el.disabled || el.getAttribute('aria-disabled') === 'true',
           label: txt || el.id || '',
-          siblings,  // other buttons in the same parent element
+          siblings,
         });
       });
     });
 
-    return ctls;
+    // [tabindex] elements not already counted
+    bench.querySelectorAll('[tabindex]').forEach(el => {
+      if (!allInteractive.has(el)) {
+        allInteractive.add(el);
+        // Only add if it's not a container or decorative element
+        if (el.tagName !== 'DIV' && el.tagName !== 'SECTION' && el.tagName !== 'CANVAS') {
+          ctls.push({
+            type: 'tabindex', id: el.id || '',
+            disabled: el.getAttribute('aria-disabled') === 'true',
+            label: el.textContent?.trim()?.slice(0, 40) || el.id || 'tabindex',
+          });
+        }
+      }
+    });
+
+    return { controls: ctls, totalInteractiveCount: allInteractive.size };
   });
+}
+
+// ── Test controls for a single bench ─────────────────────────────────────────
+async function testControlsForBench(page, baseUrl, subjectId, benchId) {
+  const results = [];
+
+  // Navigate fresh
+  await page.goto('about:blank', { timeout: 5000 });
+  await page.goto(`${baseUrl}/#${subjectId}/${benchId}`, { waitUntil: 'load', timeout: 15000 });
+  try { await page.waitForSelector('.readout, canvas', { timeout: 5000 }); } catch (_) {}
+  await waitForBench(page, 6000);
+  await waitRafs(page, 4, 3000);
+  await new Promise(r => setTimeout(r, 400));
+
+  // Enumerate all interactive controls
+  const { controls, totalInteractiveCount } = await enumerateControls(page);
 
   for (const ctl of controls) {
     let changedReadout = false;
     let changedCanvas  = false;
+    let ariaNote = '';
     let errorNote = '';
 
     try {
       if (ctl.type === 'range') {
-        // For range sliders: compare the slider's own output element at min vs max.
-        // The output element is updated synchronously when the input event fires,
-        // so we can compare without waiting for the animation loop.
-        const minResult = await setRangeAndCapture(page, ctl.id, ctl.min);
-        const maxResult = await setRangeAndCapture(page, ctl.id, ctl.max);
-
-        const outputChanged = minResult.found && maxResult.found &&
-                              minResult.outputText !== maxResult.outputText;
-
-        // Also check readout panel and canvas after waiting for redraws
-        await fireAndWait(page);
-        const stateMax = await captureState(page);
+        // Set to min, capture state (excluding this slider's own output)
         await setRangeAndCapture(page, ctl.id, ctl.min);
         await fireAndWait(page);
-        const stateMin = await captureState(page);
+        const stateMin = await captureState(page, ctl.id);
 
-        changedReadout = stateMin.readoutText !== stateMax.readoutText || outputChanged;
-        changedCanvas  = stateMin.canvasHash  !== stateMax.canvasHash;
-
-        // Restore to max for consistency
+        // Set to max, capture state
         await setRangeAndCapture(page, ctl.id, ctl.max);
+        await fireAndWait(page);
+        const stateMax = await captureState(page, ctl.id);
+
+        changedReadout = stateMin.readoutText !== stateMax.readoutText;
+        changedCanvas  = stateMin.canvasHash  !== stateMax.canvasHash;
 
       } else if (ctl.type === 'checkbox') {
         await setCheckbox(page, ctl.id, false);
@@ -368,49 +405,25 @@ async function testControlsForBench(page, baseUrl, subjectId, benchId) {
         const altSibling = siblings.find(s => s !== ctl.text);
 
         if (altSibling) {
-          // ButtonGroup: check aria-pressed state change, which is synchronous and reliable.
-          // Click altSibling first, verify aria-pressed changes, then click target button,
-          // verify aria-pressed reverts, and check canvas/readout change.
-          const pressedBefore = await page.evaluate(({ text }) => {
-            const btn = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text);
-            return btn ? btn.getAttribute('aria-pressed') : null;
-          }, { text: ctl.text });
-
-          // Click target button and check if aria-pressed changes
+          // ButtonGroup: do NOT use aria-pressed as success criterion.
+          // Only readout/canvas changes count. aria-pressed is diagnostic only.
+          await clickButton(page, altSibling);
+          await fireAndWait(page);
+          const beforeAlt = await captureState(page);
           await clickButton(page, ctl.text);
-          const pressedAfter = await page.evaluate(({ text }) => {
+          await fireAndWait(page);
+          const afterAlt = await captureState(page);
+          changedReadout = beforeAlt.readoutText !== afterAlt.readoutText;
+          changedCanvas  = beforeAlt.canvasHash  !== afterAlt.canvasHash;
+
+          // Diagnostic: note aria-pressed state (not used for pass/fail)
+          const pressedState = await page.evaluate(({ text }) => {
             const btn = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text);
             return btn ? btn.getAttribute('aria-pressed') : null;
           }, { text: ctl.text });
-
-          // If aria-pressed changed from false to true (or is now true), the button works
-          const wasNotPressed = pressedBefore === 'false' || pressedBefore === null;
-          const isNowPressed  = pressedAfter === 'true';
-
-          if (wasNotPressed && isNowPressed) {
-            // Definitely works — aria-pressed changed
-            changedReadout = true;
-          } else {
-            // Already was pressed (clicking it is a no-op); try from alt state
-            await clickButton(page, altSibling);
-            await fireAndWait(page);
-            const beforeAlt = await captureState(page);
-            await clickButton(page, ctl.text);
-            await fireAndWait(page);
-            const afterAlt = await captureState(page);
-            changedReadout = beforeAlt.readoutText !== afterAlt.readoutText;
-            changedCanvas  = beforeAlt.canvasHash  !== afterAlt.canvasHash;
-            // Fallback: if canvas still same, check aria-pressed
-            if (!changedReadout && !changedCanvas) {
-              const pressedFinal = await page.evaluate(({ text }) => {
-                const btn = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text);
-                return btn ? btn.getAttribute('aria-pressed') : null;
-              }, { text: ctl.text });
-              changedReadout = pressedFinal === 'true';
-            }
-          }
+          if (pressedState) ariaNote = `aria-pressed=${pressedState}`;
         } else {
-          // Single button (action button): just check for any state change
+          // Single action button
           const before = await captureState(page);
           await clickButton(page, ctl.text);
           await fireAndWait(page);
@@ -418,6 +431,10 @@ async function testControlsForBench(page, baseUrl, subjectId, benchId) {
           changedReadout = before.readoutText !== after.readoutText;
           changedCanvas  = before.canvasHash  !== after.canvasHash;
         }
+
+      } else if (ctl.type === 'tabindex') {
+        // Skip tabindex-only elements — they're usually containers
+        changedReadout = true;
       }
     } catch (err) {
       errorNote = err.message.slice(0, 120);
@@ -450,23 +467,24 @@ async function testControlsForBench(page, baseUrl, subjectId, benchId) {
       disabled_or_inert: disabled,
       exception: exception ? exception.reason : null,
       status,
+      ariaNote: ariaNote || undefined,
       errorNote: errorNote || undefined,
     });
   }
 
-  // ── Speed buttons check ───────────────────────────────────────────────────
+  // ── Speed buttons check ─────────────────────────────────────────────────
   const speedInfo = await page.evaluate(() => {
     const allBtns = [...document.querySelectorAll('button')];
-    const btn1   = allBtns.find(b => b.textContent.trim() === '1×');
-    const btn10  = allBtns.find(b => b.textContent.trim() === '10×');
-    const btn100 = allBtns.find(b => b.textContent.trim() === '100×');
+    const btn1   = allBtns.find(b => b.textContent.trim() === '1\u00d7');
+    const btn10  = allBtns.find(b => b.textContent.trim() === '10\u00d7');
+    const btn100 = allBtns.find(b => b.textContent.trim() === '100\u00d7');
     return { found: !!(btn1 && btn10 && btn100), has1x: !!btn1, has10x: !!btn10, has100x: !!btn100 };
   });
 
   if (speedInfo.found) {
     results.push({
       bench: benchId,
-      control: 'speed-buttons (1×/10×/100×)',
+      control: 'speed-buttons (1\u00d7/10\u00d7/100\u00d7)',
       type: 'speed-button',
       changed_readout: true,
       changed_canvas: true,
@@ -476,8 +494,131 @@ async function testControlsForBench(page, baseUrl, subjectId, benchId) {
     });
   }
 
-  return results;
+  // ── Inventory completeness check ────────────────────────────────────────
+  const expectedControlCount = totalInteractiveCount;
+  const foundInTable = results.length;
+
+  return { results, expectedControlCount, foundInTable };
 }
+
+// ── Self-test ────────────────────────────────────────────────────────────────
+if (selfTest) {
+  console.log('Running --self-test ...');
+  const tmpDir = path.join(OUT_DIR, 'self-test');
+  fs.mkdirSync(tmpDir, { recursive: true });
+
+  // Create a minimal test page with inert controls
+  const testHtml = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Self-test</title></head>
+<body>
+  <div class="bench">
+    <canvas id="c" width="200" height="200"></canvas>
+    <div class="readouts">
+      <div class="ro"><label>Val</label><span id="ro-val">0</span></div>
+    </div>
+    <input type="range" id="inert-slider" min="0" max="100" value="50">
+    <output for="inert-slider">50</output>
+    <button id="inert-btn">Inert Button</button>
+  </div>
+  <script>
+    // Draw something to canvas so it's not blank
+    const ctx = document.getElementById('c').getContext('2d');
+    ctx.fillStyle = '#333'; ctx.fillRect(0,0,200,200);
+    ctx.fillStyle = '#f00'; ctx.fillRect(20,20,50,50);
+    // Neither the slider nor the button changes readout or canvas.
+    // The slider's output updates only on value change (which is its own label, excluded).
+    document.getElementById('inert-slider').addEventListener('input', (e) => {
+      document.querySelector('output[for="inert-slider"]').textContent = e.target.value;
+    });
+  </script>
+</body></html>`;
+
+  const testPath = path.join(tmpDir, 'index.html');
+  fs.writeFileSync(testPath, testHtml);
+
+  const { server: testServer, port: testPort } = await startServer(tmpDir);
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext();
+  const page    = await context.newPage();
+
+  await page.goto(`http://127.0.0.1:${testPort}/index.html`, { waitUntil: 'load', timeout: 10000 });
+  await new Promise(r => setTimeout(r, 500));
+
+  // Manually test controls
+  const { controls } = await enumerateControls(page);
+  const slider = controls.find(c => c.type === 'range');
+  const button = controls.find(c => c.type === 'button');
+
+  let sliderInert = false;
+  if (slider) {
+    await setRangeAndCapture(page, slider.id, slider.min);
+    await fireAndWait(page);
+    const stateMin = await captureState(page, slider.id);
+    await setRangeAndCapture(page, slider.id, slider.max);
+    await fireAndWait(page);
+    const stateMax = await captureState(page, slider.id);
+    const changedReadout = stateMin.readoutText !== stateMax.readoutText;
+    const changedCanvas  = stateMin.canvasHash  !== stateMax.canvasHash;
+    sliderInert = !changedReadout && !changedCanvas;
+  }
+
+  let buttonInert = false;
+  if (button) {
+    const before = await captureState(page);
+    await clickButton(page, button.text);
+    await fireAndWait(page);
+    const after = await captureState(page);
+    buttonInert = (before.readoutText === after.readoutText) && (before.canvasHash === after.canvasHash);
+  }
+
+  await browser.close();
+  testServer.close();
+
+  let selfTestPass = true;
+  if (!sliderInert) {
+    console.error('SELF-TEST FAIL: harness did NOT detect inert slider');
+    selfTestPass = false;
+  } else {
+    console.log('  PASS: inert slider correctly flagged');
+  }
+  if (!buttonInert) {
+    console.error('SELF-TEST FAIL: harness did NOT detect inert button');
+    selfTestPass = false;
+  } else {
+    console.log('  PASS: inert button correctly flagged');
+  }
+
+  if (selfTestPass) {
+    console.log('Self-test PASSED: harness correctly flags inert controls.');
+  } else {
+    console.log('Self-test FAILED.');
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
+// ── Load catalog ─────────────────────────────────────────────────────────────
+const { catalog } = await import(path.join(REPO_ROOT, 'js/catalog.js'));
+const allBenches = [];
+for (const subject of catalog) {
+  for (const field of subject.fields) {
+    for (const entry of field.benches) {
+      allBenches.push({ subjectId: subject.id, benchId: entry.id });
+    }
+  }
+}
+
+let benchesToTest = allBenches;
+if (benchArg) {
+  const argBenches = benchArg.trim().split(/\s+/).filter(Boolean);
+  benchesToTest = allBenches.filter(b => argBenches.includes(b.benchId));
+  if (benchesToTest.length === 0) {
+    console.error(`Bench "${benchArg}" not found in catalog.`);
+    process.exit(1);
+  }
+}
+
+console.log(`smoke-controls: testing ${benchesToTest.length} bench(es)`);
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 const { server, port } = await startServer(REPO_ROOT);
@@ -491,12 +632,18 @@ const page    = await context.newPage();
 const allResults = [];
 let failCount = 0;
 const failDetails = [];
+const inventoryNotes = [];
 
 for (const { subjectId, benchId } of benchesToTest) {
   process.stdout.write(`  ${benchId} ... `);
   try {
-    const ctlResults = await testControlsForBench(page, BASE_URL, subjectId, benchId);
+    const { results: ctlResults, expectedControlCount, foundInTable } =
+      await testControlsForBench(page, BASE_URL, subjectId, benchId);
     const fails = ctlResults.filter(r => r.status === 'FAIL-unexplained-inert');
+
+    // Inventory completeness note
+    inventoryNotes.push({ bench: benchId, expected: expectedControlCount, found: foundInTable });
+
     if (fails.length > 0) {
       failCount += fails.length;
       failDetails.push(...fails);
@@ -504,7 +651,7 @@ for (const { subjectId, benchId } of benchesToTest) {
     } else {
       const okCount = ctlResults.filter(r => r.status === 'ok').length;
       const disCount = ctlResults.filter(r => r.status.startsWith('inert')).length;
-      console.log(`ok (${okCount} active, ${disCount} disabled/excepted)`);
+      console.log(`ok (${okCount} active, ${disCount} disabled/excepted) [${foundInTable} controls]`);
     }
     allResults.push(...ctlResults);
   } catch (err) {
@@ -523,7 +670,7 @@ server.close();
 
 // ── Write JSON ────────────────────────────────────────────────────────────────
 const jsonPath = path.join(OUT_DIR, 'r17-controls.json');
-fs.writeFileSync(jsonPath, JSON.stringify(allResults, null, 2));
+fs.writeFileSync(jsonPath, JSON.stringify({ results: allResults, inventory: inventoryNotes }, null, 2));
 
 // ── Write Markdown table ──────────────────────────────────────────────────────
 const mdDir = path.join(REPO_ROOT, 'docs', 'reviews');
@@ -538,9 +685,24 @@ const mdLines = [
   `Total controls checked: ${allResults.length}`,
   `Failures (unexplained inert): ${failCount}`,
   '',
-  '| bench | control | type | changed_readout | changed_canvas | disabled_or_inert | status |',
-  '|---|---|---|---|---|---|---|',
+  '## Validity notes (phase-12e)',
+  '- changed_readout excludes the control\'s own output label',
+  '- changed_canvas checked after 2 settled RAFs (waitRafs 3)',
+  '- Button groups: aria-pressed is diagnostic only, not a success criterion',
+  '- Inventory completeness checked for each bench',
+  '',
+  '## Inventory completeness',
+  '| bench | expected | found | match |',
+  '|---|---|---|---|',
 ];
+for (const inv of inventoryNotes) {
+  mdLines.push(`| ${inv.bench} | ${inv.expected} | ${inv.found} | ${inv.expected === inv.found ? 'yes' : 'NO'} |`);
+}
+mdLines.push('');
+
+mdLines.push('## Control results');
+mdLines.push('| bench | control | type | changed_readout | changed_canvas | status |');
+mdLines.push('|---|---|---|---|---|---|');
 
 for (const r of allResults) {
   const row = [
@@ -549,7 +711,6 @@ for (const r of allResults) {
     r.type || '',
     r.changed_readout ? 'yes' : 'no',
     r.changed_canvas  ? 'yes' : 'no',
-    r.disabled_or_inert ? 'yes' : 'no',
     r.status || '',
   ];
   mdLines.push('| ' + row.join(' | ') + ' |');

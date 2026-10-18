@@ -69,7 +69,25 @@ export class SIRModel {
   get finalSize() {
     const R0 = this.R0;
     if (R0 <= 1) return 0;
-    // g(r) = r - 1 + exp(-R0 * r) = 0; root in (1e-9, 1-1e-9)
-    return RootFinding.brent((r) => r - 1 + Math.exp(-R0 * r), 1e-9, 1 - 1e-9, 1e-9);
+    // g(r) = r - 1 + exp(-R0 * r) = 0; root in (epsilon, 1-epsilon)
+    // For large R0, exp(-R0 * r) → 0 for moderate r, so root ≈ 1.
+    // g(0+) = -1 + 1 = 0 (trivial root at 0, excluded by starting above 0)
+    // g(small) < 0 (since exp(-R0*small) ≈ 1 - R0*small, so g ≈ small - 1 + 1 - R0*small = small*(1-R0) < 0 when R0>1)
+    // g(1-) > 0 (since exp(-R0*(1-eps)) ≈ 0 for large R0, so g ≈ 1 - eps - 1 = -eps)
+    // Actually g approaches 0 from below as r → 1 for large R0.
+    // The non-trivial root exists when g changes sign. For large R0, root is very close to 1.
+    // Use a safer bracket: start from 1/(R0) to avoid the trivial root near 0,
+    // and use 1 - 1e-15 as the upper bound.
+    const lo = 1 / (R0 + 1); // safely above 0, g(lo) < 0
+    const hi = 1 - 1e-15;
+    const g = (r) => r - 1 + Math.exp(-R0 * r);
+    // Check that bracket is valid
+    const glo = g(lo);
+    const ghi = g(hi);
+    if (glo * ghi > 0) {
+      // For very large R0, final size → 1
+      return ghi > 0 ? hi : (Math.abs(ghi) < Math.abs(glo) ? hi : lo);
+    }
+    return RootFinding.brent(g, lo, hi, 1e-9);
   }
 }

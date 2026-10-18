@@ -3,5 +3,20 @@
     "bench": "orbitals",
     "control": "0",
     "reason": "l=0 is the only valid option when n=1 (default); single-button group acts as a label, no sibling to switch to"
+  },
+  {
+    "bench": "enzyme-kinetics",
+    "control": "[I] inhibitor",
+    "reason": "slider has no effect when inhibitor type is 'none' (default); only meaningful when a specific inhibitor is selected"
+  },
+  {
+    "bench": "enzyme-kinetics",
+    "control": "Ki",
+    "reason": "slider has no effect when inhibitor type is 'none' (default); only meaningful when a specific inhibitor is selected"
+  },
+  {
+    "bench": "mendel",
+    "control": "Litter size",
+    "reason": "slider only takes effect on next Cross button press; does not independently change readout or canvas"
   }
 ]
