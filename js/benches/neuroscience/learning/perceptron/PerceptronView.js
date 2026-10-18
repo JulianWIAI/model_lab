@@ -58,11 +58,11 @@ export class PerceptronView {
       c.restore();
     }
 
-    // Data points
+    // Data points: class +1 = signal colour, class -1 = third colour
     for (let i = 0; i < data.length; i++) {
       const px = ax.x(data[i][0]), py = ax.y(data[i][1]);
       c.save();
-      c.fillStyle = labels[i] === 1 ? theme.color('--signal') : theme.color('--accent2', '--signal');
+      c.fillStyle = labels[i] === 1 ? theme.color('--signal') : theme.color('--third');
       c.strokeStyle = theme.color('--surface');
       c.lineWidth = 1.5;
       c.beginPath();

@@ -168,6 +168,40 @@ test('predict() on OR gate: all correct after training', () => {
   }
 });
 
+// ── A2-4a: initialWeights seeded-random — w(η=2) = 2·w(η=1) ──────────────
+
+test('initialWeights seeded-random: w(η=2) = 2·w(η=1) within 1e-10', () => {
+  const m1 = new PerceptronModel({ eta: 1.0, initialWeights: 'seeded-random', seed: 42 });
+  m1.train(orData, orLabels);
+  const m2 = new PerceptronModel({ eta: 2.0, initialWeights: 'seeded-random', seed: 42 });
+  m2.train(orData, orLabels);
+  for (let j = 0; j < m1.w.length; j++) {
+    assert.ok(Math.abs(m2.w[j] - 2 * m1.w[j]) < 1e-10,
+      `w(η=2)[${j}] = ${m2.w[j]} ≠ 2×w(η=1)[${j}] = ${2*m1.w[j]}`);
+  }
+});
+
+// ── A2-4c: Missing class −1 point diagnostic ──────────────────────────────
+
+test('OR data has exactly 1 class-−1 point: (−1,−1)', () => {
+  const class_neg1 = orData.filter((_, i) => orLabels[i] === -1);
+  assert.strictEqual(class_neg1.length, 1, `class-−1 count = ${class_neg1.length}, expected 1`);
+  assert.deepStrictEqual(class_neg1[0], [-1, -1], `class-−1 point should be [-1,-1]`);
+});
+
+// ── A2-4d: aspect ratio note ──────────────────────────────────────────────
+// The x and y axis ranges are symmetric: both use [min-0.5, max+0.5] around {-1, 1}.
+// For OR data: x1 ∈ {-1,1}, x2 ∈ {-1,1} → both axes span [-1.5, 1.5] → equal aspect if canvas is square.
+// This is a comment-level assertion; the visual test is in the smoke run.
+// We verify here that the data range is symmetric for OR:
+test('OR data: x1 and x2 ranges are equal (equal aspect ratio)', () => {
+  const xs = orData.map(pt => pt[0]);
+  const ys = orData.map(pt => pt[1]);
+  const xRange = Math.max(...xs) - Math.min(...xs);
+  const yRange = Math.max(...ys) - Math.min(...ys);
+  assert.strictEqual(xRange, yRange, `xRange=${xRange} ≠ yRange=${yRange}`);
+});
+
 // ── R4 domain validations ──────────────────────────────────────────────────
 
 test('PerceptronModel throws RangeError for η ≤ 0', () => {

@@ -8,7 +8,6 @@
  *   Mendel, G. (1866). Versuche über Pflanzenhybriden. Verh. Naturforsch. Ver. Brünn, 4, 3–47.
  *   Falconer & Mackay (1996). Introduction to Quantitative Genetics, 4th ed. ch. 1.
  */
-import { Random } from '../../../../core/Random.js';
 
 export class MendelModel {
   constructor() {
@@ -53,10 +52,23 @@ export class MendelModel {
       const [a1, a2] = [genotype[0], genotype[1]];
       const upper = a1 === a1.toUpperCase();
       const upper2 = a2 === a2.toUpperCase();
+      const isHet = upper !== upper2; // one uppercase, one lowercase = het
       if (this.dominance === 'complete') {
         return (upper || upper2) ? `${a1.toUpperCase()}_` : `${a1.toLowerCase()}${a2.toLowerCase()}`;
       }
-      return genotype; // incomplete/codominance: show all three
+      if (this.dominance === 'incomplete') {
+        if (!isHet) return (upper && upper2)
+          ? `${a1.toUpperCase()}${a2.toUpperCase()}` // homozygous dominant
+          : `${a1.toLowerCase()}${a2.toLowerCase()}`; // homozygous recessive
+        return 'intermediate'; // het → intermediate phenotype
+      }
+      if (this.dominance === 'codominance') {
+        if (!isHet) return (upper && upper2)
+          ? `${a1.toUpperCase()}${a2.toUpperCase()}`
+          : `${a1.toLowerCase()}${a2.toLowerCase()}`;
+        return 'both expressed'; // het → both expressed
+      }
+      return genotype;
     }
     // Dihybrid
     if (this.dominance === 'complete') {
@@ -67,12 +79,22 @@ export class MendelModel {
     return genotype;
   }
 
+  // Sort two alleles so dominant (uppercase) comes first: Aa, never aA.
+  _sortAlleles(a, b) {
+    if (a.toLowerCase() !== b.toLowerCase()) return [a, b]; // different loci: preserve order
+    const aIsUpper = a === a.toUpperCase();
+    const bIsUpper = b === b.toUpperCase();
+    if (aIsUpper && !bIsUpper) return [a, b]; // A,a → Aa ✓
+    if (!aIsUpper && bIsUpper) return [b, a]; // a,A → Aa ✓
+    return [a, b]; // same case
+  }
+
   punnettSquare() {
     if (this.crossType === 'mono') {
       const gamA = this._monoGametes(this.parentA);
       const gamB = this._monoGametes(this.parentB);
       const cells = gamB.map(gb => gamA.map(ga => {
-        const alleles = [ga, gb].sort((a, b) => a.toLowerCase() === b.toLowerCase() ? (a < b ? 1 : -1) : 0);
+        const alleles = this._sortAlleles(ga, gb);
         return alleles.join('');
       }));
       // Count phenotypes
@@ -89,11 +111,11 @@ export class MendelModel {
     const gamA = this._diGametes(this.parentA);
     const gamB = this._diGametes(this.parentB);
     const cells = gamB.map(gb => gamA.map(ga => {
-      // Sort alleles within each locus
+      // Sort alleles within each locus: dominant first (Aa not aA)
       const a1 = ga.gamete[0], a2 = gb.gamete[0];
       const b1 = ga.gamete[1], b2 = gb.gamete[1];
-      const locA = [a1, a2].sort((x, y) => x.toLowerCase() === y.toLowerCase() ? (x < y ? 1 : -1) : 0).join('');
-      const locB = [b1, b2].sort((x, y) => x.toLowerCase() === y.toLowerCase() ? (x < y ? 1 : -1) : 0).join('');
+      const locA = this._sortAlleles(a1, a2).join('');
+      const locB = this._sortAlleles(b1, b2).join('');
       return locA + locB;
     }));
     // Count phenotypes by gamete freq product
@@ -117,9 +139,9 @@ export class MendelModel {
       // Pick random gametes weighted by frequency
       let ga, gb;
       if (this.crossType === 'mono') {
-        ga = pq.gameteA[Math.floor(Random.uniform(0, pq.gameteA.length))];
-        gb = pq.gameteB[Math.floor(Random.uniform(0, pq.gameteB.length))];
-        const alleles = [ga, gb].sort((a, b) => a.toLowerCase() === b.toLowerCase() ? (a < b ? 1 : -1) : 0);
+        ga = pq.gameteA[Math.floor(Math.random() * pq.gameteA.length)];
+        gb = pq.gameteB[Math.floor(Math.random() * pq.gameteB.length)];
+        const alleles = this._sortAlleles(ga, gb);
         const genotype = alleles.join('');
         result.push({ genotype, phenotype: this.phenotype(genotype) });
       } else {
@@ -129,8 +151,8 @@ export class MendelModel {
         ga = this._weightedPick(gamA).gamete;
         gb = this._weightedPick(gamB).gamete;
         const a1 = ga[0], a2 = gb[0], b1 = ga[1], b2 = gb[1];
-        const locA = [a1, a2].sort((x, y) => x.toLowerCase() === y.toLowerCase() ? (x < y ? 1 : -1) : 0).join('');
-        const locB = [b1, b2].sort((x, y) => x.toLowerCase() === y.toLowerCase() ? (x < y ? 1 : -1) : 0).join('');
+        const locA = this._sortAlleles(a1, a2).join('');
+        const locB = this._sortAlleles(b1, b2).join('');
         const genotype = locA + locB;
         result.push({ genotype, phenotype: this.phenotype(genotype) });
       }

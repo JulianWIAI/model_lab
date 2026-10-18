@@ -7,6 +7,7 @@ import { MendelView } from './MendelView.js';
 import { Slider } from '../../../../ui/Slider.js';
 import { ButtonGroup } from '../../../../ui/ButtonGroup.js';
 import { ActionButton } from '../../../../ui/ActionButton.js';
+import { ReadoutPanel } from '../../../../ui/ReadoutPanel.js';
 
 export class MendelBench extends Bench {
   static meta = {
@@ -68,7 +69,15 @@ export class MendelBench extends Bench {
         { label: 'Di', value: 'di' },
       ],
       value: 'mono',
-      onChange: (v) => { this.model.crossType = v; this._observed = []; },
+      onChange: (v) => {
+        this.model.crossType = v;
+        this._observed = [];
+        // R17: disable recomb slider in Mono mode (only meaningful for linked loci in Di mode)
+        if (this._recombSlider) {
+          this._recombSlider.input.disabled = (v === 'mono');
+          this._recombHint.style.display = (v === 'mono') ? '' : 'none';
+        }
+      },
     }));
 
     this.layout.addControl(new ButtonGroup({
@@ -83,7 +92,7 @@ export class MendelBench extends Bench {
       onChange: (v) => { this.model.dominance = v; this._observed = []; },
     }));
 
-    this.layout.addControl(new Slider({
+    this._recombSlider = new Slider({
       id: this.controlId('recomb'),
       label: 'Recombination freq.',
       min: 0,
@@ -92,9 +101,17 @@ export class MendelBench extends Bench {
       value: 0.5,
       format: (v) => v === 0.5 ? 'independent' : v.toFixed(2),
       onInput: (v) => { this.model.recombFreq = v; this._observed = []; },
-    }));
+    });
+    // Disable in Mono mode by default; import el for hint paragraph
+    this._recombSlider.input.disabled = true;
+    // Create hint element and insert after slider
+    this._recombHint = document.createElement('p');
+    this._recombHint.className = 'hint';
+    this._recombHint.textContent = 'only meaningful for linked loci in Di mode';
+    this._recombSlider.element.appendChild(this._recombHint);
+    this.layout.addControl(this._recombSlider);
 
-    this.layout.addControl(new Slider({
+    this._litterSlider = new Slider({
       id: this.controlId('litter'),
       label: 'Litter size',
       min: 10,
@@ -103,7 +120,13 @@ export class MendelBench extends Bench {
       value: 100,
       format: (v) => `${v}`,
       onInput: (v) => { this.model.litterSize = v; },
-    }));
+    });
+    // "press Cross" hint shown before first cross
+    this._litterHint = document.createElement('p');
+    this._litterHint.className = 'hint';
+    this._litterHint.textContent = 'press Cross to see observed vs expected';
+    this._litterSlider.element.appendChild(this._litterHint);
+    this.layout.addControl(this._litterSlider);
 
     this.layout.addAction(new ActionButton({
       label: 'Cross',
@@ -120,8 +143,18 @@ export class MendelBench extends Bench {
         this._observed = counts;
         const expected = pq.phenotypeRatios.map(r => r.p);
         this._chiResult = this.model.chiSquare(counts, expected);
+        // hide the "press Cross" hint after first cross
+        if (this._litterHint) this._litterHint.style.display = 'none';
       },
     }));
+
+    // Readouts for chi², p-value, df — visible without scrolling
+    this.readouts = new ReadoutPanel([
+      { key: 'chi2',   label: 'χ²' },
+      { key: 'pvalue', label: 'p-value' },
+      { key: 'df',     label: 'df' },
+    ]);
+    this.layout.setReadouts(this.readouts);
   }
 
   update(_dt) { /* no time stepping needed */ }
@@ -129,9 +162,9 @@ export class MendelBench extends Bench {
   draw() {
     this.mendelView.draw(this.model, this._observed);
     if (this._chiResult) {
-      this.layout.setReadout('chi2', this._chiResult.stat.toFixed(3));
-      this.layout.setReadout('pvalue', this._chiResult.pValue.toFixed(4));
-      this.layout.setReadout('df', String(this._chiResult.df));
+      this.readouts.set('chi2',   this._chiResult.stat.toFixed(3));
+      this.readouts.set('pvalue', this._chiResult.pValue.toFixed(4));
+      this.readouts.set('df',     String(this._chiResult.df));
     }
   }
 }

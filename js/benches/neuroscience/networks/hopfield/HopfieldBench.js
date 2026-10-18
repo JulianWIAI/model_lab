@@ -130,21 +130,23 @@ export class HopfieldBench extends Bench {
     });
     this.layout.addControl(this._mSlider);
 
-    // Noise slider
+    // Noise slider — max = N
     this._noiseSlider = new Slider({
       id: this.controlId('noise'),
       label: 'Noise (bits flipped)',
-      min: 0, max: 8, step: 1,
+      min: 0, max: this._N, step: 1,
       value: this._noiseBits,
       format: v => String(v),
       onInput: (v) => { this._noiseBits = v; this._recall(); },
     });
     this.layout.addControl(this._noiseSlider);
 
-    // Readouts
+    // Readouts: initial overlap, final overlap, sweeps, energy
     this._readouts = new ReadoutPanel([
-      { key: 'E',        label: 'E (energy)' },
-      { key: 'm',        label: 'm (overlap pat 1)' },
+      { key: 'mInit',    label: 'm₀ (initial)' },
+      { key: 'mFinal',   label: 'm_f (final)' },
+      { key: 'sweeps',   label: 'sweeps' },
+      { key: 'EFinal',   label: 'E (final)' },
       { key: 'N',        label: 'N' },
       { key: 'M',        label: 'M stored' },
       { key: 'capacity', label: 'capacity ≈ 0.138·N' },
@@ -153,19 +155,49 @@ export class HopfieldBench extends Bench {
   }
 
   _buildModel() {
+    const N = this._N;
     const patterns = [];
     for (let mu = 0; mu < this._M; mu++) {
-      patterns.push(randomPattern(this._N, 0xDEAD + mu * 0x1337));
+      patterns.push(randomPattern(N, 0xDEAD + mu * 0x1337));
     }
-    this.model = new HopfieldModel({ N: this._N, patterns });
+    this.model = new HopfieldModel({ N, patterns });
+    // Update noise slider max to N when N changes
+    if (this._noiseSlider) {
+      this._noiseSlider.input.max = String(N);
+      if (this._noiseBits > N) this._noiseBits = Math.floor(N / 4);
+    }
   }
 
   _recall() {
     if (!this.model) return;
+    const N = this._N;
+    const k = this._noiseBits;
     // Start from pattern 0 + noise
     const pat0 = this.model.patterns[0];
-    const noisy = addNoise(pat0, this._noiseBits, 0xBEEF);
-    this._currentState = this.model.asyncRun(noisy, 200);
+    this._probe = addNoise(pat0, k, 0xBEEF);
+
+    // Run with step tracking to record sweeps and energy trace
+    let s = this._probe.slice();
+    const energyTrace = [this.model.energy(s)];
+    let sweeps = 0;
+    const maxSweeps = 100;
+    for (let sweep = 0; sweep < maxSweeps; sweep++) {
+      const next = this.model.asyncUpdate(s);
+      sweeps++;
+      energyTrace.push(this.model.energy(next));
+      let same = true;
+      for (let i = 0; i < N; i++) {
+        if (next[i] !== s[i]) { same = false; break; }
+      }
+      s = next;
+      if (same) break;
+    }
+    this._currentState = s;
+    this._sweeps = sweeps;
+    this._energyTrace = energyTrace;
+
+    // Compute initial overlap = 1 - 2k/N
+    this._mInit = this.model.overlapWith(this._probe, 0);
   }
 
   update(_dt) {}
@@ -173,14 +205,16 @@ export class HopfieldBench extends Bench {
   draw() {
     if (!this.model || !this._currentState) return;
 
-    this._view.draw(this.model, this._currentState, 0);
+    this._view.draw(this.model, this._probe, this._currentState, 0);
 
     const E = this.model.energy(this._currentState);
     const m = this.model.overlapWith(this._currentState, 0);
     const cap = (0.138 * this._N).toFixed(1);
 
-    this._readouts.set('E',        E != null ? E.toFixed(4) : '–');
-    this._readouts.set('m',        m != null ? m.toFixed(4) : '–');
+    this._readouts.set('mInit',    this._mInit != null ? this._mInit.toFixed(4) : '–');
+    this._readouts.set('mFinal',   m != null ? m.toFixed(4) : '–');
+    this._readouts.set('sweeps',   String(this._sweeps ?? 0));
+    this._readouts.set('EFinal',   E != null ? E.toFixed(4) : '–');
     this._readouts.set('N',        String(this._N));
     this._readouts.set('M',        String(this._M));
     this._readouts.set('capacity', cap);

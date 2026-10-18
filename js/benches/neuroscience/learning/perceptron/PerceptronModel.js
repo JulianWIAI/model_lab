@@ -20,12 +20,16 @@ export class PerceptronModel {
    * @param {{
    *   eta?: number,
    *   maxEpochs?: number,
+   *   initialWeights?: 'zero' | 'seeded-random' | 'bias-offset',
+   *   seed?: number,
    * }} params
    */
-  constructor({ eta = 1.0, maxEpochs = 1000 } = {}) {
+  constructor({ eta = 1.0, maxEpochs = 1000, initialWeights = 'zero', seed = 42 } = {}) {
     if (eta <= 0) throw new RangeError(`η must be > 0; got ${eta}`);
-    this.eta       = eta;
-    this.maxEpochs = maxEpochs;
+    this.eta            = eta;
+    this.maxEpochs      = maxEpochs;
+    this.initialWeights = initialWeights;
+    this.seed           = seed;
     this.w         = null;   // set by train()
     this.trace     = [];     // weight after each mistake
     this.converged = false;
@@ -51,7 +55,8 @@ export class PerceptronModel {
 
     const n = data.length;
     const dAug = d + 1;   // augmented with bias
-    this.w = new Array(dAug).fill(0);
+    // Initialise weights according to initialWeights option
+    this.w = this._initWeights(dAug);
     this.trace = [];
     this.totalMistakes = 0;
     this.converged = false;
@@ -79,6 +84,31 @@ export class PerceptronModel {
       }
     }
     return this;
+  }
+
+  /** Initialise weight vector according to initialWeights option. */
+  _initWeights(dAug) {
+    if (this.initialWeights === 'zero') {
+      return new Array(dAug).fill(0);
+    }
+    if (this.initialWeights === 'seeded-random') {
+      // Mulberry32 seeded RNG: weights in [−0.5, 0.5] scaled by η
+      let s = this.seed >>> 0;
+      const rng = () => {
+        s = (s + 0x6D2B79F5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      return Array.from({ length: dAug }, () => (rng() - 0.5) * this.eta);
+    }
+    if (this.initialWeights === 'bias-offset') {
+      // All weights 0 except bias = +1·η
+      const w = new Array(dAug).fill(0);
+      w[dAug - 1] = this.eta;
+      return w;
+    }
+    return new Array(dAug).fill(0);
   }
 
   /**

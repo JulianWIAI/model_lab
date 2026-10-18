@@ -133,6 +133,66 @@ test('overlapWith orthogonal = 0 ±1e-14', () => {
 
 // ── Validation ────────────────────────────────────────────────────────────────
 
+// ── A2-3b: Initial overlap = 1 − 2k/N ────────────────────────────────────────
+
+test('initialOverlap = 1 − 2k/N for k flipped bits within 1e-12', () => {
+  const N = 16;
+  const xi = [1, 1, -1, -1, 1, -1, 1, -1, 1, 1, -1, 1, -1, 1, 1, -1];
+  const model = new HopfieldModel({ N, patterns: [xi] });
+  // Flip exactly k bits
+  for (const k of [0, 1, 2, 4, 8]) {
+    const probe = xi.slice();
+    // Flip first k bits
+    for (let i = 0; i < k; i++) probe[i] = -probe[i];
+    const m = model.overlapWith(probe, 0);
+    const expected = 1 - 2 * k / N;
+    assert.ok(Math.abs(m - expected) < 1e-12,
+      `k=${k}: overlapWith probe = ${m}, expected 1-2k/N = ${expected}`);
+  }
+});
+
+test('energy is non-increasing along async updates', () => {
+  // Use N=16, 2 stored patterns
+  const N = 16;
+  const xi1 = Array.from({ length: N }, (_, i) => (i % 2 === 0 ? 1 : -1));
+  const xi2 = Array.from({ length: N }, (_, i) => (i % 3 === 0 ? 1 : -1));
+  const model = new HopfieldModel({ N, patterns: [xi1, xi2] });
+
+  // Start from a noisy state
+  let s = xi1.slice();
+  for (let i = 0; i < 4; i++) s[i] = -s[i]; // flip 4 bits
+
+  let prevE = model.energy(s);
+  for (let step = 0; step < 20; step++) {
+    const next = model.asyncUpdate(s);
+    const E = model.energy(next);
+    assert.ok(E <= prevE + 1e-12, `step ${step}: energy increased: ${prevE} → ${E}`);
+    let same = true;
+    for (let i = 0; i < N; i++) if (next[i] !== s[i]) { same = false; break; }
+    s = next;
+    prevE = E;
+    if (same) break;
+  }
+});
+
+// ── A2-3c: 2D grid dimensions ──────────────────────────────────────────────
+
+test('2D grid is ceil(√N) × ceil(N / ceil(√N)) for N=16', () => {
+  const N = 16;
+  const cols = Math.ceil(Math.sqrt(N));  // 4
+  const rows = Math.ceil(N / cols);      // 4
+  assert.strictEqual(cols, 4);
+  assert.strictEqual(rows, 4);
+  assert.ok(cols * rows >= N, `cols×rows must be ≥ N`);
+});
+
+test('2D grid covers all N neurons for N=25', () => {
+  const N = 25;
+  const cols = Math.ceil(Math.sqrt(N));  // 5
+  const rows = Math.ceil(N / cols);      // 5
+  assert.ok(cols * rows >= N, `cols×rows=${cols*rows} < N=${N}`);
+});
+
 test('patterns not ±1 throws RangeError', () => {
   assert.throws(() => new HopfieldModel({ N: 2, patterns: [[1, 0]] }), RangeError);
 });

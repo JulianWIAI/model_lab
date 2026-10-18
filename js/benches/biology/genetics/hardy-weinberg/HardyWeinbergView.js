@@ -116,18 +116,51 @@ export class HardyWeinbergView {
 
   _drawTimeSeries(c, model, x0, y0, w, h) {
     const genMax = Math.min(model.generation, model.history.length - 1);
-    const xRange = [0, Math.max(genMax, 10)];
+    const xMax = Math.max(genMax, 10);
+    const xRange = [0, xMax];
     const box = { left: x0 + 36, right: x0 + w, top: y0, bottom: y0 + h };
     const axes = new Axes(c, box, xRange, [0, 1]);
 
+    // x-axis ticks must be integers (R18 fix)
+    const nXTicks = 5;
+    const xTicks = [];
+    for (let i = 0; i <= nXTicks; i++) {
+      xTicks.push(Math.round(xMax * i / nXTicks));
+    }
+    // deduplicate
+    const xTicksUniq = [...new Set(xTicks)];
+
     axes.grid({
-      xTicks: [0, Math.round(xRange[1] * 0.25), Math.round(xRange[1] * 0.5),
-               Math.round(xRange[1] * 0.75), xRange[1]],
+      xTicks: xTicksUniq,
       yTicks: [0, 0.25, 0.5, 0.75, 1],
       yFormat: (v) => v.toFixed(2),
       xLabel: 'Generation',
       yLabel: 'p (freq A)',
     });
+
+    // Equilibrium dashed line
+    const eq = model.equilibrium ? model.equilibrium() : null;
+    if (eq !== null && eq >= 0 && eq <= 1) {
+      const py = axes.y(eq);
+      const px0 = axes.x(0);
+      const px1 = axes.x(xMax);
+      c.save();
+      c.strokeStyle = theme.color('--signal');
+      c.lineWidth = 1;
+      c.setLineDash([4, 4]);
+      c.beginPath();
+      c.moveTo(px0, py);
+      c.lineTo(px1, py);
+      c.stroke();
+      c.setLineDash([]);
+      c.restore();
+      // Label "p*"
+      c.fillStyle = theme.color('--signal');
+      c.font = `9px system-ui, sans-serif`;
+      c.textAlign = 'left';
+      c.textBaseline = 'bottom';
+      c.fillText(`p*=${eq.toFixed(2)}`, px0 + 2, py - 1);
+    }
 
     // p history line
     if (genMax > 0) {

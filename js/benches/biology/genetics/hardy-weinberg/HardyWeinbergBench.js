@@ -68,9 +68,9 @@ export class HardyWeinbergBench extends Bench {
     this._running = false;
     this._stepsPerFrame = 1;
 
-    // Pause/Play
+    // Start paused; must set before createPauseButton() so button shows correct state
+    this.paused = true;
     this.layout.addAction(this.createPauseButton());
-    this.paused = true; // start paused; user presses play
 
     this.layout.addControl(new Slider({
       id: this.controlId('p0'),
@@ -173,11 +173,11 @@ export class HardyWeinbergBench extends Bench {
     }));
 
     this.readouts = new ReadoutPanel([
-      { key: 'p',    label: 'p (A)' },
-      { key: 'q',    label: 'q (a)' },
-      { key: 'AA',   label: 'AA' },
-      { key: 'Aa',   label: 'Aa' },
-      { key: 'aa',   label: 'aa' },
+      { key: 'p',    label: 'p (A)',       sym: true },
+      { key: 'q',    label: 'q (a)',       sym: true },
+      { key: 'AA',   label: 'AA',          sym: true },
+      { key: 'Aa',   label: 'Aa',          sym: true },
+      { key: 'aa',   label: 'aa',          sym: true },
       { key: 'gen',  label: 'Generation' },
       { key: 'eq',   label: 'Equilibrium p' },
     ]);
