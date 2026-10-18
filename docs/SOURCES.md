@@ -545,3 +545,10 @@ The kernel formula and all numerical values are identical; only the sign of the 
 - Escape-count asymptotic n ~ pi/sqrt(eps) for c = 1/4 + eps: cited (Lavaurs 1989, UNVERIFIED).
 - Mandelbrot, B.B. (1980) *Annals NY Acad Sci* 357:249-259 -- cited, not fetched.
 - Lavaurs, P. (1989) *Systemes dynamiques holomorphes*, Thesis, Universite Paris-Sud -- cited, not fetched, UNVERIFIED.
+
+### Lyapunov exponent
+- Benettin two-orbit method: anchor-derived (standard numerical method for Lyapunov exponents).
+- r=2.5 lambda=ln(0.5), r=3.2 lambda=0.5*ln(0.16), r=3.4 lambda=0.5*ln(0.76): anchor-derived from period-2 multiplier formula.
+- r=4 lambda=ln(2): cited (standard result, derivable from invariant measure dx/(pi*sqrt(x(1-x)))).
+- Quadrature integral_0^1 ln|4cos(pi*theta)| dtheta = ln(2): anchor-derived.
+- Benettin, G. et al. (1980) *Meccanica* 15:9-20 -- cited, not fetched.

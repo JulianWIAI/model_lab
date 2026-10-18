@@ -978,6 +978,19 @@ export const catalog = [
                 (m) => m.MandelbrotBench,
               ),
           },
+          {
+            id: 'lyapunov',
+            navLabel: 'Lyapunov exponent',
+            level: 'university',
+            keywords: [
+              'Lyapunov exponent', 'chaos', 'logistic map', 'Benettin',
+              'sensitivity', 'tent map', 'ergodic', 'dynamical systems',
+            ],
+            load: () =>
+              import('./benches/math/dynamics/lyapunov/LyapunovBench.js').then(
+                (m) => m.LyapunovBench,
+              ),
+          },
         ],
       },
       {

@@ -52,3 +52,20 @@ export const MANDELBROT_LAVAURS_TOL = 0.5;
 
 /** R13 wrong-radius gap: correct(maxIter=1000) - wrong(escapes quickly) >= 999 */
 export const MANDELBROT_R13_GAP = 999;
+
+// ── Lyapunov: tolerances ─────────────────────────────────────────────────────
+
+/** Benettin tolerance for stable cycles (r=2.5, 3.2, 3.4) with n=10000+.
+ *  Observed errors 3e-8 to 2e-7; 1e-4 gives ample margin. */
+export const LYAPUNOV_STABLE_TOL = 1e-4;
+
+/** Benettin tolerance for r=4 chaotic regime, n=50000.
+ *  O(1/n) correction C/n ~ 0.5/50000 = 1e-5; 1e-3 is conservative. */
+export const LYAPUNOV_R4_TOL = 1e-3;
+
+/** Quadrature tolerance for integral_0^1 ln|4cos(pi*theta)| dtheta = ln(2).
+ *  Trapezoidal with 100001 points; error ~1e-4. Use 1e-3 as tolerance. */
+export const LYAPUNOV_QUAD_TOL = 1e-3;
+
+/** R13 cumulative vs average gap must exceed this */
+export const LYAPUNOV_R13_GAP = 100;
