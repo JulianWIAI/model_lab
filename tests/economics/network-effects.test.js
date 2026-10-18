@@ -129,3 +129,28 @@ test('NetworkEffectsModel throws RangeError for v1 ≤ 0', () => {
 test('NetworkEffectsModel throws RangeError for c < 0', () => {
   assert.throws(() => new NetworkEffectsModel({ c: -1 }), RangeError);
 });
+
+// ── R4: step() throws RangeError for x outside [0,1] (A5a) ────────────────
+
+test('step() throws RangeError for x_override < 0', () => {
+  const m = new NetworkEffectsModel({ N: 100, v1: 0.05, c: 2 });
+  assert.throws(() => m.step(-0.01, 0.01), RangeError);
+});
+
+test('step() throws RangeError for x_override > 1', () => {
+  const m = new NetworkEffectsModel({ N: 100, v1: 0.05, c: 2 });
+  assert.throws(() => m.step(1.01, 0.01), RangeError);
+});
+
+// ── A5c: negative marginal for x < 1/N ────────────────────────────────────
+
+test('marginal benefit is negative for x < 1/N (convention a): v1·(xN−1) < 0 at x=0.001', () => {
+  // For N=100, 1/N = 0.01; at x=0.001 < 0.01: xN = 0.1 < 1 → marginal = v1·(0.1−1) < 0
+  const N = 100, v1 = 0.05;
+  const x = 0.001;  // < 1/N = 0.01
+  const marginal = v1 * (x * N - 1);  // v1·(xN−1) = 0.05·(0.1−1) = −0.045
+  assert.ok(marginal < 0,
+    `marginal benefit at x=0.001 should be negative; got ${marginal}`);
+  assert.ok(Math.abs(marginal - (-0.045)) < 1e-12,
+    `marginal = ${marginal}, expected −0.045`);
+});

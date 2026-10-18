@@ -53,6 +53,35 @@ export function harmonicNumber(m) {
   let h = 0; for (let i = 1; i <= m; i++) h += 1 / i; return h;
 }
 
+/** a₂(m) = Σ_{i=1}^{m} 1/i² */
+export function sumOfSquaredHarmonics(m) {
+  let s = 0; for (let i = 1; i <= m; i++) s += 1 / (i * i); return s;
+}
+
+/**
+ * Analytic variance of S (segregating sites) under infinite-sites / Kingman coalescent.
+ * Var(S) = θ·a₁ + θ²·a₂  where a₁ = H_{n-1}, a₂ = Σ_{i=1}^{n-1} 1/i²
+ * (Watterson 1975; Tajima 1983 eq. 3)
+ * @param {number} theta  4·N_e·μ
+ * @param {number} n      sample size
+ */
+export function varS(theta, n) {
+  const a1 = harmonicNumber(n - 1);
+  const a2 = sumOfSquaredHarmonics(n - 1);
+  return theta * a1 + theta * theta * a2;
+}
+
+/**
+ * Analytic variance of π (mean pairwise differences) under Kingman's coalescent.
+ * Var(π) = θ(n+1)/(3(n-1)) + 2θ²(n²+n+3)/(9n(n-1))
+ * (Tajima 1983 eq. 16)
+ * @param {number} theta  4·N_e·μ
+ * @param {number} n      sample size
+ */
+export function varPi(theta, n) {
+  return theta * (n + 1) / (3 * (n - 1)) + 2 * theta * theta * (n * n + n + 3) / (9 * n * (n - 1));
+}
+
 /** Watterson estimator θ_W = S / H_{n-1}. */
 export function wattersonEstimator(S, n) { return S / harmonicNumber(n - 1); }
 

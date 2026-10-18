@@ -214,3 +214,23 @@ test('lengthContraction() = L0/γ within 1e-12 relative', () => {
   assert.ok(Math.abs(Lc - expected) < 1e-12 * expected,
     `lengthContraction = ${Lc}, expected ${expected}`);
 });
+
+// ── KE Newtonian series test (A3a) ─────────────────────────────────────────
+
+test('KE Newtonian series: KE/(½m₀v²) ≈ 1 + 3β²/4 + 5β⁴/8 at β=0.01 within 1e-8', () => {
+  // Taylor series: KE = ½m₀v²·(1 + 3β²/4 + 5β⁴/8 + O(β⁶))
+  // At β=0.01: next term = 35β⁶/16 ≈ 35·1e-12/16 ≈ 2.2e-12 << 1e-8 (series accurate to this order)
+  const beta = 0.01, m0 = 1.0;
+  const m = new SpecialRelativityModel({ beta, m0 });
+  const ke = m.kineticEnergy();
+  const half_mv2 = 0.5 * m0 * (beta * C0) ** 2;  // ½m₀v²
+  const ratio = ke / half_mv2;
+  const series = 1 + 3 * beta ** 2 / 4 + 5 * beta ** 4 / 8;
+  assert.ok(Math.abs(ratio - series) < 1e-8,
+    `ratio = ${ratio}, series = ${series}, gap = ${Math.abs(ratio - series)}`);
+  // R13 wrong series: coefficient 1 instead of 3/4 → gap = (3/4 - 1)·β²/4 ... wait,
+  // wrong_series uses β²/4 vs correct 3β²/4: difference ≈ (3/4−1/4)·0.0001 = 5e-5 >> 1e-8
+  const wrong_series = 1 + 1 * beta ** 2 / 4 + 5 * beta ** 4 / 8;
+  assert.ok(Math.abs(ratio - wrong_series) > 1e-5,
+    `R13 wrong series coefficient: gap = ${Math.abs(ratio - wrong_series)} should >> 1e-8`);
+});

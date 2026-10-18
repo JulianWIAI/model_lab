@@ -65,16 +65,28 @@ export class NetworkEffectsModel {
     return xs * (1 - xs) * this.v1 * this.N;
   }
 
-  /** Advance one RK4 step (no clamping). */
-  step() {
+  /**
+   * Advance one RK4 step (no clamping).
+   * @param {number} [x_override]  optional x value to start from (must be in [0,1])
+   * @param {number} [dt_override] optional dt override
+   * @throws {RangeError} if current x (or x_override) is outside [0,1]
+   */
+  step(x_override, dt_override) {
+    const x0 = (x_override !== undefined) ? x_override : this.x;
+    const dt = (dt_override !== undefined) ? dt_override : this.dt;
+    if (x0 < 0 || x0 > 1) throw new RangeError(`x must be in [0,1]; got ${x0}`);
     const f = (y) => this.f(y);
-    const k1 = f(this.x);
-    const k2 = f(this.x + k1 * this.dt / 2);
-    const k3 = f(this.x + k2 * this.dt / 2);
-    const k4 = f(this.x + k3 * this.dt);
-    this.x += (this.dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
-    this.t += this.dt;
-    return this.x;
+    const k1 = f(x0);
+    const k2 = f(x0 + k1 * dt / 2);
+    const k3 = f(x0 + k2 * dt / 2);
+    const k4 = f(x0 + k3 * dt);
+    if (x_override === undefined) {
+      this.x += (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+      this.t += dt;
+      return this.x;
+    } else {
+      return x_override + (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+    }
   }
 
   /** Run n steps and return trajectory [{t, x}]. */

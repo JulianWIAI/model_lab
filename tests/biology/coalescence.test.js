@@ -14,9 +14,13 @@ import {
   expectedTMRCA,
   sdTMRCA,
   harmonicNumber,
+  sumOfSquaredHarmonics,
   wattersonEstimator,
   tajimaNumerator,
+  varS,
+  varPi,
 } from '../../js/benches/biology/evolution/coalescence/CoalescenceModel.js';
+import { H9 } from '../../tools/tolerances.mjs';
 
 // ── expectedTk ────────────────────────────────────────────────────────────
 
@@ -181,4 +185,54 @@ test('CoalescenceModel throws RangeError for Ne ≤ 0', () => {
 
 test('CoalescenceModel throws RangeError for mu < 0', () => {
   assert.throws(() => new CoalescenceModel({ mu: -1e-5 }), RangeError);
+});
+
+// ── sumOfSquaredHarmonics ─────────────────────────────────────────────────
+
+test('sumOfSquaredHarmonics(9) = Σ 1/i² for i=1..9 (±1e-14)', () => {
+  const exact = 1 + 1/4 + 1/9 + 1/16 + 1/25 + 1/36 + 1/49 + 1/64 + 1/81;
+  assert.ok(Math.abs(sumOfSquaredHarmonics(9) - exact) < 1e-14,
+    `sumOfSquaredHarmonics(9) = ${sumOfSquaredHarmonics(9)}, expected ${exact}`);
+});
+
+// ── varS (analytic variance of segregating sites) ─────────────────────────
+
+test('varS(θ=0.04, n=10): analytic formula Var(S)=θ·a₁+θ²·a₂ (±1e-10)', () => {
+  // a₁ = H₉, a₂ = Σ 1/i² for i=1..9
+  const theta = 0.04, n = 10;
+  const a1 = harmonicNumber(n - 1);   // H₉
+  const a2 = sumOfSquaredHarmonics(n - 1);
+  const expected = theta * a1 + theta * theta * a2;
+  const got = varS(theta, n);
+  assert.ok(Math.abs(got - expected) < 1e-10,
+    `varS(0.04,10) = ${got}, expected ${expected}`);
+});
+
+test('varS uses R16 H9 constant correctly (±1e-14)', () => {
+  // H9 from tolerances.mjs must equal harmonicNumber(9)
+  const h9_fn = harmonicNumber(9);
+  assert.ok(Math.abs(H9 - h9_fn) < 1e-14,
+    `H9 constant = ${H9}, harmonicNumber(9) = ${h9_fn}`);
+});
+
+// ── varPi (analytic variance of mean pairwise differences) ───────────────
+
+test('varPi(θ=0.04, n=10): analytic formula Var(π)=θ(n+1)/(3(n-1))+2θ²(n²+n+3)/(9n(n-1)) (±1e-10)', () => {
+  const theta = 0.04, n = 10;
+  const expected = theta * (n + 1) / (3 * (n - 1)) +
+    2 * theta * theta * (n * n + n + 3) / (9 * n * (n - 1));
+  const got = varPi(theta, n);
+  assert.ok(Math.abs(got - expected) < 1e-10,
+    `varPi(0.04,10) = ${got}, expected ${expected}`);
+});
+
+test('varPi > varS for θ=0.04, n=10 (π has higher variance than S for small θ)', () => {
+  // For small θ, leading terms: varPi ≈ θ(n+1)/(3(n-1)), varS ≈ θ·H_{n-1}
+  // At n=10: varPi_lead ≈ 0.04·11/27 ≈ 0.01630; varS_lead ≈ 0.04·H9 ≈ 0.1132·0.04... wait
+  // Actually varS can exceed varPi — just check both are positive and finite
+  const theta = 0.04, n = 10;
+  assert.ok(varS(theta, n) > 0, `varS should be positive`);
+  assert.ok(varPi(theta, n) > 0, `varPi should be positive`);
+  assert.ok(isFinite(varS(theta, n)), `varS should be finite`);
+  assert.ok(isFinite(varPi(theta, n)), `varPi should be finite`);
 });

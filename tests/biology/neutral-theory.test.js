@@ -11,28 +11,46 @@ import {
   tFixDiffusion,
   tLossDiffusion,
   solveWFMarkov,
+  sampleBinomial,
 } from '../../js/benches/biology/evolution/neutral-theory/NeutralTheoryModel.js';
+import {
+  derivedTol,
+  WF_N25_K5_TFIX,
+  WF_N25_K5_TLOSS,
+  WF_N50_K10_TFIX,
+  WF_N50_K10_TLOSS,
+} from '../../tools/tolerances.mjs';
+
+// ── mulberry32 seeded RNG (same as anchors script) ───────────────────────────
+function mulberry32(seed) {
+  return function() {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
 
 // ── Exact WF Markov chain ─────────────────────────────────────────────────
 
-test('exact WF t_fix(N=25, k0=5) ≈ 92.8307849 (±0.001)', () => {
+test('exact WF t_fix(N=25, k0=5) ≈ 92.8307849 (±0.001) [R16 shared constant]', () => {
   const { t_fix } = solveWFMarkov(25, 5);
-  assert.ok(Math.abs(t_fix - 92.8307849) < 0.001, `t_fix = ${t_fix}`);
+  assert.ok(Math.abs(t_fix - WF_N25_K5_TFIX) < 0.001, `t_fix = ${t_fix}`);
 });
 
-test('exact WF t_loss(N=25, k0=5) ≈ 24.3271933 (±0.001)', () => {
+test('exact WF t_loss(N=25, k0=5) ≈ 24.3271933 (±0.001) [R16 shared constant]', () => {
   const { t_loss } = solveWFMarkov(25, 5);
-  assert.ok(Math.abs(t_loss - 24.3271933) < 0.001, `t_loss = ${t_loss}`);
+  assert.ok(Math.abs(t_loss - WF_N25_K5_TLOSS) < 0.001, `t_loss = ${t_loss}`);
 });
 
-test('exact WF t_fix(N=50, k0=10) ≈ 187.4257380 (±0.001)', () => {
+test('exact WF t_fix(N=50, k0=10) ≈ 187.4257380 (±0.001) [R16 shared constant]', () => {
   const { t_fix } = solveWFMarkov(50, 10);
-  assert.ok(Math.abs(t_fix - 187.4257380) < 0.001, `t_fix = ${t_fix}`);
+  assert.ok(Math.abs(t_fix - WF_N50_K10_TFIX) < 0.001, `t_fix = ${t_fix}`);
 });
 
-test('exact WF t_loss(N=50, k0=10) ≈ 49.6798772 (±0.001)', () => {
+test('exact WF t_loss(N=50, k0=10) ≈ 49.6798772 (±0.001) [R16 shared constant]', () => {
   const { t_loss } = solveWFMarkov(50, 10);
-  assert.ok(Math.abs(t_loss - 49.6798772) < 0.001, `t_loss = ${t_loss}`);
+  assert.ok(Math.abs(t_loss - WF_N50_K10_TLOSS) < 0.001, `t_loss = ${t_loss}`);
 });
 
 // ── Diffusion errors are positive and show 1/N scaling ────────────────────
@@ -142,4 +160,56 @@ test('NeutralTheoryModel throws RangeError for p0 outside (0,1)', () => {
 
 test('NeutralTheoryModel throws RangeError for N ≤ 0', () => {
   assert.throws(() => new NeutralTheoryModel({ N: 0 }), RangeError);
+});
+
+test('NeutralTheoryModel throws RangeError for N > 100 (BINV limit)', () => {
+  // R4: BINV sampler supports only 2N ≤ 200 (N ≤ 100)
+  assert.throws(() => new NeutralTheoryModel({ N: 101 }), RangeError);
+});
+
+// ── sampleBinomial: PMF chi-square test ───────────────────────────────────
+
+test('sampleBinomial PMF test: Binomial(20, 0.3) chi-square < 45.3 (df=20, α=0.001)', () => {
+  // Tolerance: χ²_{20, 0.999} ≈ 45.3
+  const CHI_CRITICAL = 45.3;
+  const n = 20, p = 0.3, nTrials = 5000;
+  const rng = mulberry32(99991);
+  const counts = new Array(n + 1).fill(0);
+  for (let t = 0; t < nTrials; t++) counts[sampleBinomial(n, p, rng)]++;
+  // Expected counts from binomial PMF
+  const logFact = [0];
+  for (let i = 1; i <= n; i++) logFact.push(logFact[i - 1] + Math.log(i));
+  function binomPMF(k) {
+    const lp = logFact[n] - logFact[k] - logFact[n - k] + k * Math.log(p) + (n - k) * Math.log(1 - p);
+    return Math.exp(lp);
+  }
+  let chiSq = 0;
+  for (let k = 0; k <= n; k++) {
+    const exp = nTrials * binomPMF(k);
+    if (exp >= 1) {  // only include cells with expected ≥ 1
+      chiSq += (counts[k] - exp) ** 2 / exp;
+    }
+  }
+  assert.ok(chiSq < CHI_CRITICAL,
+    `chi-square = ${chiSq.toFixed(3)}, threshold = ${CHI_CRITICAL}`);
+});
+
+// ── sampleBinomial: martingale test ──────────────────────────────────────
+
+test('sampleBinomial martingale: E[k\'|k] = k within 4×SE for several (k,N) pairs', () => {
+  // Under WF: E[next_k | k] = k (allele count is a martingale)
+  const nTrials = 1000;
+  const cases = [{ k: 2, N: 10 }, { k: 5, N: 25 }, { k: 8, N: 20 }];
+  for (const { k, N } of cases) {
+    const M = 2 * N;
+    const p = k / M;
+    const rng = mulberry32(k * 100 + N);
+    let sum = 0;
+    for (let t = 0; t < nTrials; t++) sum += sampleBinomial(M, p, rng);
+    const mean = sum / nTrials;
+    // SE = sqrt(M·p·(1-p)) / sqrt(nTrials) = sqrt(k·(1-k/M)) / sqrt(nTrials)
+    const se = Math.sqrt(k * (1 - k / M)) / Math.sqrt(nTrials);
+    assert.ok(Math.abs(mean - k) < 4 * se,
+      `martingale: k=${k}, N=${N}: mean=${mean.toFixed(3)}, expected=${k}, 4×SE=${(4 * se).toFixed(3)}`);
+  }
 });

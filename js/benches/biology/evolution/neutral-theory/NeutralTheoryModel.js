@@ -13,7 +13,8 @@
  *   N=50, p₀=0.1 (k₀=10): t_fix=187.4257380, t_loss=49.6798772
  *
  * Wright-Fisher model: each generation, draw from Binomial(2N, k/2N).
- * For small N (≤50), use exact Bernoulli-sum sampler.
+ * Uses BINV exact sampler (sequential inversion) for 2N ≤ 200.
+ * R4 limit: N > 100 (2N > 200) is not supported; use diffusion for large N.
  *
  * References:
  *   Kimura, M. (1968). Nature 217:624–626.
@@ -116,12 +117,39 @@ export function solveWFMarkov(N_diploid, k0) {
   return { t_fix: x1[idx] / f[idx], t_loss: x2[idx] / g[idx] };
 }
 
+/**
+ * Exact binomial sampler using BINV (sequential inversion) algorithm.
+ * Valid for n ≤ 200 (i.e. 2N ≤ 200, N ≤ 100).
+ * Expected time O(np).
+ *
+ * @param {number} n      number of trials
+ * @param {number} p      success probability ∈ [0,1]
+ * @param {() => number} rng  uniform [0,1) random function
+ * @returns {number} integer sample from Binomial(n, p)
+ */
+export function sampleBinomial(n, p, rng) {
+  if (p <= 0) return 0;
+  if (p >= 1) return n;
+  // BINV: sequential probability ratio (Kachitvichyanukul & Schmeiser 1988)
+  let q = Math.pow(1 - p, n);  // P(X=0)
+  let u = rng();
+  let x = 0;
+  while (u > q) {
+    u -= q;
+    q *= (n - x) / (x + 1) * (p / (1 - p));
+    x++;
+    if (x > n) break;  // guard against FP drift
+  }
+  return x;
+}
+
 export class NeutralTheoryModel {
   /**
    * @param {{ N?: number, p0?: number }} params
    */
   constructor({ N = 25, p0 = 0.1 } = {}) {
     if (N <= 0 || !Number.isInteger(N)) throw new RangeError(`N must be a positive integer; got ${N}`);
+    if (N > 100) throw new RangeError(`WF simulation requires N ≤ 100; use diffusion for larger populations`);
     if (p0 <= 0 || p0 >= 1) throw new RangeError(`p₀ must be in (0,1); got ${p0}`);
     this.N  = N;
     this.p0 = p0;
