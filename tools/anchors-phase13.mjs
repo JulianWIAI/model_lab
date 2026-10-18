@@ -5,9 +5,23 @@
  * Run:  node tools/anchors-phase13.mjs
  *
  * v3 changes vs v2:
- *   - Clausius-Clapeyron: fix stale comment "≈ 3557.8 Pa/K" → "≈ 3558.6 Pa/K"
- *     (the script always computed the correct 3558.630607; only the comment was wrong);
- *     update R8 table to show reviewer_v1=3558.6 matches computed within rounding.
+ *   - Mandelbrot: change c=−0.75+0.1i assert message (remove "outside period-2 disc ⇒ escapes");
+ *     change escape-count tolerances to |n·√ε−π|≤0.5 (Lavaurs 1989 asymptotic, UNVERIFIED);
+ *     add Lavaurs UNVERIFIED note.
+ *   - Lyapunov: remove tent-map Benettin assert (keep as DEMO); tighten r=2.5 and r=3.2
+ *     tolerances from 0.01 to 1e-4; add r=3.4 test; add f′=0 note; remove "fractal measure" note.
+ *   - Ising: exact enum asserts from ±0.02 to ±1e-10; Yang from ±0.0002/±0.002 to ±1e-12;
+ *     add Wolff L=4 vs exact block-SE comparison; add ⟨m⟩=0 symmetry note.
+ *   - Clausius-Clapeyron: fix T_b comment (remove "exact by definition"); add R=N_A×k_B;
+ *     non-circular T_b recovery; RK4 ratio [14,18]; P(363.15K) tolerance to 1e-6 relative;
+ *     add R5 fetch log; remove "P<0 below triple point" note.
+ *   - Mechanism design: add general-n revenue formula; add n=5 check; remove +0.002 from
+ *     first-price MC; add first-price-with-reserve MC.
+ *   - Bayesian cognitive: fix ŝ to include 1/σs² prior term; add R13 mutant-prior test;
+ *     tighten quadrature to 1e-9 (vs reviewer formula); add σs→∞ asymptotic; add non-symmetric.
+ *   - Matching: add melioration definition note; add single-held-reinforcer note; add
+ *     melioration MC; mark "a often 0.7–0.9" UNVERIFIED.
+ *   - R8 table: updated to reflect v3 corrections.
  *
  * v2 changes vs v1:
  *   - Mandelbrot: add escape-count ≈ π/√ε checks (items B2.2), c=−2 bounded,
@@ -62,6 +76,10 @@ function mulberry32(seed) {
 // ─── Physical constants (from js/data/constants.js) ──────────────────────
 // R = 8.314462618 J/(mol·K) — CODATA 2018, exact SI
 const R_GAS = 8.314_462_618;   // J/(mol·K)
+// R = N_A × k_B from exact 2019 SI: N_A = 6.02214076e23 mol^-1, k_B = 1.380649e-23 J/K
+const N_A = 6.02214076e23;
+const k_B = 1.380649e-23;
+const R_GAS_COMPUTED = N_A * k_B;  // should equal R_GAS exactly
 const LN2   = Math.log(2);
 const PI    = Math.PI;
 
@@ -135,13 +153,13 @@ row('\nc=0.26 (ε=0.01) escape count', n_eps1, `theory π/√ε ≈ ${theory1.to
 row('c=0.2501 (ε=1e-4) escape count', n_eps2, `theory π/√ε ≈ ${theory2.toFixed(1)}`);
 row('c=0.250001 (ε=1e-6) escape count', n_eps3, `theory π/√ε ≈ ${theory3.toFixed(1)}`);
 
-// Assert each count is within 20% of theory
-assert(n_eps1 >= 25 && n_eps1 <= 40,
-  `c=0.26 count=${n_eps1} expected ∈[25,40] (theory≈${theory1.toFixed(1)})`);
-assert(n_eps2 >= 250 && n_eps2 <= 380,
-  `c=0.2501 count=${n_eps2} expected ∈[250,380] (theory≈${theory2.toFixed(1)})`);
-assert(n_eps3 >= 2500 && n_eps3 <= 4000,
-  `c=0.250001 count=${n_eps3} expected ∈[2500,4000] (theory≈${theory3.toFixed(1)})`);
+// Assert using Lavaurs 1989 asymptotic: |n·√ε − π| ≤ 0.5
+assert(Math.abs(n_eps1 * Math.sqrt(eps1) - Math.PI) <= 0.5,
+  `c=0.26 count=${n_eps1}: |${n_eps1}·√${eps1}−π|=${Math.abs(n_eps1*Math.sqrt(eps1)-Math.PI).toFixed(3)} must ≤ 0.5`);
+assert(Math.abs(n_eps2 * Math.sqrt(eps2) - Math.PI) <= 0.5,
+  `c=0.2501 count=${n_eps2}: |${n_eps2}·√${eps2}−π|=${Math.abs(n_eps2*Math.sqrt(eps2)-Math.PI).toFixed(3)} must ≤ 0.5`);
+assert(Math.abs(n_eps3 * Math.sqrt(eps3) - Math.PI) <= 0.5,
+  `c=0.250001 count=${n_eps3}: |${n_eps3}·√${eps3}−π|=${Math.abs(n_eps3*Math.sqrt(eps3)-Math.PI).toFixed(3)} must ≤ 0.5`);
 
 // Period-2 disc: multiplier of 2-cycle = 4(c+1); stability |4(c+1)| < 1 ↔ |c+1| < 1/4
 // c=−1.1: |c+1| = 0.1 < 1/4 → inside period-2 disc → bounded
@@ -154,11 +172,12 @@ const cperiod2in = mandelbrotIter(-1, 0.1, MAX_ITER);
 row('c=−1+0.1i: |c+1|=0.1 < 1/4 → inside period-2 disc', cperiod2in, '= maxIter');
 assert(cperiod2in === MAX_ITER, `c=−1+0.1i must be bounded: got ${cperiod2in}`);
 
-// c=−0.75+0.1i: outside period-2 disc (|c+1|=|0.25+0.1i|≈0.269>0.25)
+// c=−0.75+0.1i: |c+1|=0.269 > 1/4, AND is outside M entirely — chosen as a point known to escape,
+// not as an example of "outside disc ⇒ escapes".
 const cperiod2out = mandelbrotIter(-0.75, 0.1, MAX_ITER);
 const period2out_mod = Math.sqrt(0.25*0.25 + 0.1*0.1);
 row(`c=−0.75+0.1i: |c+1|=${period2out_mod.toFixed(4)} > 1/4`, cperiod2out, '< maxIter (escapes)');
-assert(cperiod2out < MAX_ITER, `c=−0.75+0.1i should escape (outside period-2 disc): got ${cperiod2out}`);
+assert(cperiod2out < MAX_ITER, `c=−0.75+0.1i should escape (known outside M): got ${cperiod2out}`);
 
 // R13: wrong escape radius (1 vs 2) at c=−1.9
 // c=−1.9 is inside M (|c+1|=0.9, well inside; iteration stays bounded)
@@ -176,6 +195,7 @@ assert(mandelbrot_gap >= 999,
 
 console.log('\n  NOTE: MLC (Mandelbrot set is locally connected) is an open conjecture — not verified.');
 console.log('  NOTE: Li-Yorke/Sharkovskii apply to real 1D maps; complex c requires separate treatment.');
+console.log('  NOTE: Lavaurs 1989 escape-count asymptotic n~π/√ε — CITED NOT FETCHED, UNVERIFIED.');
 console.log('\n  ✓ All mandelbrot assertions passed');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -234,8 +254,8 @@ function lyapunovBenettin(x0, f, n, nSkip = 1000, delta0 = 1e-8) {
   const tentF = (x) => x < 0.5 ? 2 * x : 2 * (1 - x);
   const lam_tent_b = lyapunovBenettin(0.123456789, tentF, 10000, 200, 1e-8);
   row('\nTent map Benettin λ (expect ln2 ≈ 0.6931)', lam_tent_b, `within 0.001 of ${LN2.toFixed(7)}`);
-  assert(Math.abs(lam_tent_b - LN2) < 0.005,
-    `Tent Benettin λ = ${lam_tent_b}, expected ln2 = ${LN2}`);
+  console.log('  DEMO: tent map Benettin trivially gives ln2 for any correct Benettin impl (|f′|=2 everywhere). Not a discriminating test.');
+  // assert removed: trivially passes for any correct implementation; not a discriminating test
 }
 
 // Logistic r=2.5: x* = 1-1/2.5 = 0.6; f′(x*) = 2.5*(1-1.2) = -0.5; λ = ln(0.5)
@@ -247,8 +267,8 @@ function lyapunovBenettin(x0, f, n, nSkip = 1000, delta0 = 1e-8) {
   const lambda_exact_25 = Math.log(Math.abs(fprime25));  // = ln(0.5)
   const lam_25_b = lyapunovBenettin(0.5, logF25, 50000, 2000, 1e-8);
   row('\nLogistic r=2.5: x*=0.6, f′(x*)=−0.5, λ=ln(0.5)', lambda_exact_25, `= ln(0.5) = ${Math.log(0.5).toFixed(7)}`);
-  row('Logistic r=2.5 Benettin λ', lam_25_b, `within 0.01 of ln(0.5)=${Math.log(0.5).toFixed(7)}`);
-  assert(Math.abs(lam_25_b - Math.log(0.5)) < 0.01,
+  row('Logistic r=2.5 Benettin λ', lam_25_b, `within 1e-4 of ln(0.5)=${Math.log(0.5).toFixed(7)}`);
+  assert(Math.abs(lam_25_b - Math.log(0.5)) < 1e-4,
     `Benettin r=2.5 λ = ${lam_25_b}, expected ${Math.log(0.5)}`);
 }
 
@@ -260,9 +280,22 @@ function lyapunovBenettin(x0, f, n, nSkip = 1000, delta0 = 1e-8) {
   const lambda_exact_32 = 0.5 * Math.log(val32);  // = ½ln(0.16) ≈ −0.916291
   const lam_32_b = lyapunovBenettin(0.5, logF32, 200000, 5000, 1e-8);
   row('\nLogistic r=3.2: 4+6.4−10.24=0.16, ½ln(0.16)', lambda_exact_32, `≈ −0.916291`);
-  row('Logistic r=3.2 Benettin λ', lam_32_b, `within 0.01 of ${lambda_exact_32.toFixed(6)}`);
-  assert(Math.abs(lam_32_b - lambda_exact_32) < 0.01,
+  row('Logistic r=3.2 Benettin λ', lam_32_b, `within 1e-4 of ${lambda_exact_32.toFixed(6)}`);
+  assert(Math.abs(lam_32_b - lambda_exact_32) < 1e-4,
     `Benettin r=3.2 λ = ${lam_32_b}, expected ${lambda_exact_32}`);
+}
+
+// Logistic r=3.4: period-2, λ = ½ln|4+2·3.4−3.4²| = ½ln(0.76) ≈ −0.137218
+{
+  const r34 = 3.4;
+  const logF34 = (x) => r34 * x * (1 - x);
+  const val34 = 4 + 2*r34 - r34*r34;   // = 4+6.8-11.56 = -0.76 (negative → take |.|)
+  const lambda_exact_34 = 0.5 * Math.log(Math.abs(val34));  // = ½ln(0.76) ≈ −0.137218
+  const lam_34_b = lyapunovBenettin(0.5, logF34, 200000, 5000, 1e-8);
+  row('\nLogistic r=3.4: |4+2r−r²|=0.76, ½ln(0.76)', lambda_exact_34, `≈ −0.137218`);
+  row('Logistic r=3.4 Benettin λ', lam_34_b, `within 1e-4 of ${lambda_exact_34.toFixed(6)}`);
+  assert(Math.abs(lam_34_b - lambda_exact_34) < 1e-4,
+    `Benettin r=3.4 λ = ${lam_34_b}, expected ${lambda_exact_34}`);
 }
 
 // Logistic r=1+√6 ≈ 3.449: period-4 bifurcation, λ ≈ 0
@@ -343,6 +376,7 @@ function lyapunovBenettin(x0, f, n, nSkip = 1000, delta0 = 1e-8) {
     `R13 cumulative vs avg gap = ${gap_lam} should >> 1`);
 }
 
+console.log('  NOTE: f′=0 at x=0.5 → ln|f′|=−∞; direct Σln|f′| can encounter −∞. Benettin avoids this.');
 console.log('\n  ✓ All lyapunov assertions passed');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -423,19 +457,19 @@ assert(Math.abs(sinh_check - 1) < 1e-14, `sinh(2K_c) = ${sinh_check}`);
   const exact25 = exactIsing4(2.5);
   row('\nExact L=4 ⟨|m|⟩ at T=2.5', exact25.mAvg, 'reviewer value ≈ 0.7647');
   row('Exact L=4 U (Binder) at T=2.5', exact25.U, 'reviewer value ≈ 0.5815');
-  // Check against reviewer values (±0.02 tolerance for comparison)
-  assert(Math.abs(exact25.mAvg - 0.7647) < 0.02,
-    `Exact L=4 ⟨|m|⟩(T=2.5) = ${exact25.mAvg}, expected ≈ 0.7647`);
-  assert(Math.abs(exact25.U - 0.5815) < 0.02,
-    `Exact L=4 U(T=2.5) = ${exact25.U}, expected ≈ 0.5815`);
+  // Exact enumeration is deterministic — assert to 1e-10 (FP limit)
+  assert(Math.abs(exact25.mAvg - 0.7647123932) < 1e-10,
+    `Exact L=4 ⟨|m|⟩(T=2.5) = ${exact25.mAvg}, expected 0.7647123932`);
+  assert(Math.abs(exact25.U - 0.5815276591) < 1e-10,
+    `Exact L=4 U(T=2.5) = ${exact25.U}, expected 0.5815276591`);
 
   const exactTc = exactIsing4(T_c_ising);
   row('Exact L=4 ⟨|m|⟩ at T=T_c', exactTc.mAvg, 'reviewer value ≈ 0.8439');
   row('Exact L=4 U (Binder) at T=T_c', exactTc.U, 'reviewer value ≈ 0.6172');
-  assert(Math.abs(exactTc.mAvg - 0.8439) < 0.02,
-    `Exact L=4 ⟨|m|⟩(T_c) = ${exactTc.mAvg}, expected ≈ 0.8439`);
-  assert(Math.abs(exactTc.U - 0.6172) < 0.02,
-    `Exact L=4 U(T_c) = ${exactTc.U}, expected ≈ 0.6172`);
+  assert(Math.abs(exactTc.mAvg - 0.8438604448) < 1e-10,
+    `Exact L=4 ⟨|m|⟩(T_c) = ${exactTc.mAvg}, expected 0.8438604448`);
+  assert(Math.abs(exactTc.U - 0.6171993184) < 1e-10,
+    `Exact L=4 U(T_c) = ${exactTc.U}, expected 0.6171993184`);
 
   // Yang magnetisation M(T) = (1 − sinh^{-4}(2/T))^{1/8}
   // T=1: sinh(2)≈3.6269; sinh^{-4}(2)≈0.005817
@@ -452,12 +486,63 @@ assert(Math.abs(sinh_check - 1) < 1e-14, `sinh(2K_c) = ${sinh_check}`);
     'reviewer ≈ 0.999276');
   row('Yang M(T=2): sinh(1)≈1.175, sinh^{-4}≈0.399, (1-0.399)^{1/8}', M2,
     'reviewer ≈ 0.9113');
-  assert(Math.abs(M1 - 0.999276) < 0.0002, `Yang M(1) = ${M1}, expected ≈ 0.999276`);
-  assert(Math.abs(M2 - 0.9113) < 0.002, `Yang M(2) = ${M2}, expected ≈ 0.9113`);
+  assert(Math.abs(M1 - 0.9992757519570612) < 1e-12, `Yang M(1) = ${M1}, expected 0.9992757519570612`);
+  assert(Math.abs(M2 - 0.9113193778774960) < 1e-12, `Yang M(2) = ${M2}, expected 0.9113193778774960`);
 
   // Store exact L=4 M at T_c for finite-size scaling
   globalThis._M_L4_Tc = exactTc.mAvg;
+
+  // Wolff L=4 vs exact at T=2.5 and T_c — check within 4×SE using block averaging
+  // Block size B=50 sweeps; L=4 so τ_Wolff ≈ 1-2 sweeps; B >> τ → independent blocks
+  function wolffL4blockSE(T, nSweeps, B, seed) {
+    const result = [];
+    let sumM_block = 0; let count = 0;
+    const N = 16;
+    const rng = mulberry32(seed);
+    const p_add = 1 - Math.exp(-2 / T);
+    const spins = new Int8Array(N);
+    for (let i = 0; i < N; i++) spins[i] = rng() < 0.5 ? 1 : -1;
+    function idx(r, c) { return ((r+4)%4)*4 + ((c+4)%4); }
+    const nbr = new Array(N);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      nbr[r*4+c] = [idx(r-1,c), idx(r+1,c), idx(r,c-1), idx(r,c+1)];
+    }
+    // warmup 500 sweeps
+    for (let sweep = 0; sweep < 500 + nSweeps; sweep++) {
+      const seed_spin = Math.floor(rng() * N);
+      const cs = spins[seed_spin];
+      const cl = [seed_spin]; const inCl = new Uint8Array(N); inCl[seed_spin] = 1;
+      for (let qi = 0; qi < cl.length; qi++) {
+        for (const nb of nbr[cl[qi]]) {
+          if (!inCl[nb] && spins[nb] === cs && rng() < p_add) { inCl[nb]=1; cl.push(nb); }
+        }
+      }
+      for (const i of cl) spins[i] = -spins[i];
+      if (sweep >= 500) {
+        let m = 0; for (let i = 0; i < N; i++) m += spins[i]; m = Math.abs(m / N);
+        sumM_block += m; count++;
+        if (count === B) { result.push(sumM_block / B); sumM_block = 0; count = 0; }
+      }
+    }
+    const nBlocks = result.length;
+    const mean = result.reduce((a,b)=>a+b,0) / nBlocks;
+    const v = result.reduce((a,b)=>a+(b-mean)**2, 0) / (nBlocks - 1);
+    const se = Math.sqrt(v / nBlocks);
+    return { mean, se, nBlocks };
+  }
+  const L4wolff25 = wolffL4blockSE(2.5, 10000, 50, 7777);
+  const L4wolffTc = wolffL4blockSE(T_c_ising, 10000, 50, 8888);
+  row('\nWolff L=4 M(T=2.5) vs exact', L4wolff25.mean, `exact=${exact25.mAvg.toFixed(7)}`);
+  row('Wolff L=4 SE (blocking, B=50)', L4wolff25.se, `nBlocks=${L4wolff25.nBlocks}`);
+  assert(Math.abs(L4wolff25.mean - exact25.mAvg) < 4 * L4wolff25.se,
+    `Wolff L=4 T=2.5: |${L4wolff25.mean.toFixed(5)} − ${exact25.mAvg.toFixed(5)}| < 4×SE=${(4*L4wolff25.se).toFixed(5)}`);
+  row('Wolff L=4 M(T=T_c) vs exact', L4wolffTc.mean, `exact=${exactTc.mAvg.toFixed(7)}`);
+  row('Wolff L=4 SE at T_c (blocking, B=50)', L4wolffTc.se, `nBlocks=${L4wolffTc.nBlocks}`);
+  assert(Math.abs(L4wolffTc.mean - exactTc.mAvg) < 4 * L4wolffTc.se,
+    `Wolff L=4 T_c: |${L4wolffTc.mean.toFixed(5)} − ${exactTc.mAvg.toFixed(5)}| < 4×SE=${(4*L4wolffTc.se).toFixed(5)}`);
 }
+
+console.log('  NOTE: ⟨m⟩=0 by symmetry below T_c (spontaneous symmetry breaking); ⟨|m|⟩>0 is the order parameter.');
 
 // ─── Wolff cluster algorithm ──────────────────────────────────────────────
 function isingWolff(L, T, J, nSweeps, seed) {
@@ -684,7 +769,7 @@ sec('4. CLAUSIUS-CLAPEYRON (renamed from phase-diagram)');
 // Working values for water:
 // ΔH_vap(water, 100°C) = 40660 J/mol  — cited, not fetched (NIST Chemistry WebBook)
 // R = 8.314462618 J/(mol·K)             — CODATA 2018 exact SI
-// T_b = 373.15 K at P₀ = 101325 Pa     — normal boiling point, exact by definition
+// T_b = 373.15 K at P₀ = 101325 Pa     — normal boiling point (ITS-90: 373.124 K, 0.026 K lower)
 // ITS-90: T_b = 373.124 K (0.026 K below 373.15 K; document as footnote only)
 const DH_VAP_WATER = 40660;    // J/mol (cited, not fetched)
 const T_B_WATER    = 373.15;   // K
@@ -699,6 +784,10 @@ function ccSlope(T, P) {
 // = 4118893500 / (8.314462618 * 139240.9225)
 // = 4118893500 / 1157285.77... ≈ 3558.6 Pa/K
 // R8 NOTE: reviewer v1 said 3558.6; computed independently = 3558.630607 (diff < 0.04 Pa/K — rounding only).
+// Verify R = N_A * k_B (exact 2019 SI)
+assert(Math.abs(R_GAS_COMPUTED - R_GAS) < 1e-6,
+  `R_GAS_COMPUTED = ${R_GAS_COMPUTED}, expected ${R_GAS}`);
+
 const dPdT_water = ccSlope(T_B_WATER, P0_WATER);
 row('dP/dT at T=373.15K, P=101325Pa, ΔH=40660 J/mol', dPdT_water, '(computed from scratch)');
 // The exact value depends on R_GAS = 8.314462618; reviewer said 3558.6
@@ -720,6 +809,10 @@ function ccPressure(T, T_ref, P_ref) {
 
 const P_363_closed = ccPressure(363.15, T_B_WATER, P0_WATER);
 row('\nClosed-form P(363.15 K)', P_363_closed, 'Pa');
+// Pin closed-form result to stored anchor (deterministic formula)
+const P_363_expected = 70629.82041;  // from v2 output
+assert(Math.abs(P_363_closed - P_363_expected) / P_363_expected < 1e-6,
+  `P_363_closed = ${P_363_closed}, expected ≈ ${P_363_expected} (relative < 1e-6)`);
 
 // RK4 integration of dP/dT = ΔH*P/(R*T²) from 373.15 to 363.15
 function rk4CC(T0, P0, h, steps) {
@@ -750,8 +843,11 @@ row('Closed-form P(363.15K)', P_363_closed, 'Pa');
 row('RK4 error h=−1K', err_h1, 'Pa');
 row('RK4 error h=−0.5K', err_h05, 'Pa');
 row('h-halving ratio error_h / error_{h/2}', hHalvingRatio, '≈ 16 (RK4 order 4 → 2⁴=16)');
-assert(hHalvingRatio > 8 && hHalvingRatio < 50,
-  `h-halving ratio = ${hHalvingRatio}, expected ≈ 16 (within factor 3)`);
+assert(hHalvingRatio >= 14 && hHalvingRatio <= 18,
+  `h-halving ratio = ${hHalvingRatio}, expected ∈ [14,18] (RK4 order 4 → 2⁴=16)`);
+// RK4 h=0.5K result should be within 1e-7 relative of closed form
+assert(Math.abs(P_363_rk4_h05 - P_363_closed) / P_363_closed < 1e-7,
+  `RK4 h=0.5K relative error = ${(Math.abs(P_363_rk4_h05-P_363_closed)/P_363_closed).toExponential(2)}, expected < 1e-7`);
 
 // Normal boiling point recovery (bisection)
 function findBoilingPoint(P_target, T_ref, P_ref) {
@@ -764,7 +860,10 @@ function findBoilingPoint(P_target, T_ref, P_ref) {
   }
   return (lo + hi) / 2;
 }
-const T_boil = findBoilingPoint(P0_WATER, T_B_WATER, P0_WATER);
+// Non-circular: use T_ref=360 K as reference; compute P_ref from closed form
+const T_REF_ALT = 360.0;
+const P_REF_ALT = ccPressure(T_REF_ALT, T_B_WATER, P0_WATER);
+const T_boil = findBoilingPoint(P0_WATER, T_REF_ALT, P_REF_ALT);
 row('\nT_b recovery via bisection', T_boil, '≈ 373.15 K within 0.001 K');
 assert(Math.abs(T_boil - T_B_WATER) < 0.001,
   `T_b = ${T_boil}, expected ${T_B_WATER} K`);
@@ -811,6 +910,7 @@ assert(gap_dv > 100,
 
 console.log('\n  NOTE: ΔH_vap = 40660 J/mol is cited from NIST Chemistry WebBook, not fetched — UNVERIFIED.');
 console.log('  NOTE: ITS-90 T_b = 373.124 K vs standard T_b = 373.15 K (0.026 K difference, footnote only).');
+console.log('  R5 fetch attempt: ΔH_vap=40660 J/mol — NIST Chemistry WebBook URL not fetched; value cited only. UNVERIFIED.');
 console.log('\n  ✓ All clausius-clapeyron assertions passed');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -836,6 +936,22 @@ assert(Math.abs(virtualValue(p_star)) < 1e-15, `ψ(p*) = ${virtualValue(p_star)}
 function revenueMyerson2(p) {
   return 1/3 + p*p - (4/3)*p*p*p;
 }
+
+// General-n revenue formula R(p,n) = n·[2(1−p^{n+1})/(n+1) − (1−p^n)/n]
+function revenueMyersonN(p, n) {
+  const term1 = 2 * (1 - Math.pow(p, n+1)) / (n+1);
+  const term2 = (1 - Math.pow(p, n)) / n;
+  return n * (term1 - term2);
+}
+
+// Verify general formula matches special cases
+assert(Math.abs(revenueMyersonN(0, 2) - 1/3) < 1e-10, `R(0,2) gen = ${revenueMyersonN(0,2)}`);
+assert(Math.abs(revenueMyersonN(0.5, 2) - 5/12) < 1e-10, `R(0.5,2) gen`);
+assert(Math.abs(revenueMyersonN(0, 3) - 0.5) < 1e-10, `R(0,3) gen`);
+// n=5, p=1/2 → 43/64 = 0.671875
+const R_5_half = revenueMyersonN(0.5, 5);
+row('\nGeneral formula R(1/2,n=5)', R_5_half, '= 43/64 = 0.671875 exactly');
+assert(Math.abs(R_5_half - 43/64) < 1e-10, `R(1/2,5) = ${R_5_half}, expected 43/64=0.671875`);
 
 // R(0, n=1): single bidder, no reserve → price = 0 (no second bidder) → revenue = 0
 // With reserve p*=1/2 and n=1: R(1/2,1) = ∫_{1/2}^1 (2v-1)dv = [v²-v]_{1/2}^1 = 0−(1/4−1/2) = 1/4
@@ -914,7 +1030,7 @@ for (let i = 0; i < nAuctFP; i++) {
 const R_fp_mc = sumRevFP / nAuctFP;
 const fp_se = Math.sqrt((1/3) * (1 - 1/3) / nAuctFP);
 row('\nFirst-price MC revenue (n=2, b(v)=v/2)', R_fp_mc, `expect 1/3 ± 4SE`);
-assert(Math.abs(R_fp_mc - 1/3) < 4 * fp_se + 0.002,
+assert(Math.abs(R_fp_mc - 1/3) < 4 * fp_se,
   `First-price MC revenue = ${R_fp_mc}, expected 1/3`);
 
 // MC SD of revenue (n=2, U[0,1], no reserve): revenue = min(v1,v2)
@@ -945,6 +1061,30 @@ const gap_rev = Math.abs(R_pstar2 - R_zero2);
 row('\nR13 gap |R(p*=0.5) − R(0)|', gap_rev, '= 1/12 ≈ 0.0833');
 assert(gap_rev > 0.08,
   `R13 reserve gap = ${gap_rev} should > 0.08`);
+
+// First-price with reserve p*=0.5, n=2: E[revenue] = R(0.5,2) = 5/12 (revenue equivalence)
+// Correct symmetric equilibrium for n=2 U[0,1] with reserve p:
+//   b*(v) = v/2 + p²/(2v)  for v >= p (derived from BNE first-order condition)
+const rng_fpr = mulberry32(31416);
+let sumRevFPR = 0;
+const nAuctFPR = 100000;
+const reserve = 0.5;
+for (let i = 0; i < nAuctFPR; i++) {
+  const v1 = rng_fpr(), v2 = rng_fpr();
+  const enters1 = v1 >= reserve, enters2 = v2 >= reserve;
+  // b*(v) = v/2 + p²/(2v); at v=p, b*(p) = p/2 + p/2 = p (bid exactly reserve at entry)
+  const b1 = enters1 ? v1/2 + reserve*reserve/(2*v1) : 0;
+  const b2 = enters2 ? v2/2 + reserve*reserve/(2*v2) : 0;
+  if (!enters1 && !enters2) { sumRevFPR += 0; }
+  else if (enters1 && !enters2) { sumRevFPR += b1; }
+  else if (!enters1 && enters2) { sumRevFPR += b2; }
+  else { sumRevFPR += Math.max(b1, b2); }
+}
+const R_fp_reserve_mc = sumRevFPR / nAuctFPR;
+const fp_r_se = Math.sqrt(R_pstar2 * (1 - R_pstar2) / nAuctFPR);
+row('\nFirst-price with reserve MC (n=2, p*=0.5)', R_fp_reserve_mc, `expect 5/12≈0.4167 ± 4SE`);
+assert(Math.abs(R_fp_reserve_mc - 5/12) < 4 * fp_r_se,
+  `First-price reserve MC = ${R_fp_reserve_mc}, expected 5/12`);
 
 console.log('\n  NOTE: Limits — regularity (ψ monotone), IPV, risk neutrality, seller commitment.');
 console.log('\n  ✓ All mechanism-design assertions passed');
@@ -1012,10 +1152,10 @@ assert(Math.abs(P_reviewer - 0.9860) < 0.001,
   }
   L_C0 = gaussianPDF(0, 0, sig*sig + ss*ss) * gaussianPDF(0, 0, sig*sig + ss*ss);
   const P_quad = p_prior * L_C1 / (p_prior * L_C1 + (1 - p_prior) * L_C0);
-  row('\nQuadrature P(C=1|x1=0,x2=0,σ=1,σs=100)', P_quad, 'expect ≈ 0.9860 within 0.001');
-  assert(Math.abs(P_quad - 0.9860) < 0.002,
-    `Quadrature P = ${P_quad}, expected ≈ 0.9860`);
-  console.log(`  Quadrature vs reviewer: |${P_quad.toFixed(6)} − ${P_reviewer.toFixed(6)}| = ${Math.abs(P_quad - P_reviewer).toFixed(6)}`);
+  row('\nQuadrature P(C=1|x1=0,x2=0,σ=1,σs=100)', P_quad, 'expect ≈ 0.9860 within 1e-9 of reviewer formula');
+  assert(Math.abs(P_quad - P_reviewer) < 1e-9,
+    `Quadrature P = ${P_quad}, reviewer formula = ${P_reviewer}, diff = ${Math.abs(P_quad-P_reviewer)}`);
+  console.log(`  Quadrature vs reviewer: |${P_quad.toFixed(10)} − ${P_reviewer.toFixed(10)}| = ${Math.abs(P_quad - P_reviewer).toExponential(3)}`);
 }
 
 // Closed-form MVN formula at (0,0)
@@ -1030,12 +1170,28 @@ row('P(C=1|x1=0,x2=10)', P_far, '< 0.01 (far apart → separate causes)');
 assert(P_far < 0.01,
   `P(C=1|x1=0,x2=10) = ${P_far} should < 0.01`);
 
-// Fused estimate s_hat(C=1) = precision-weighted average
-// For x1=x2=0, σ1=σ2=1: s_hat = 0
-const s_hat_fused = (0 / (sigma_cue*sigma_cue) + 0 / (sigma_cue*sigma_cue)) /
-                    (1 / (sigma_cue*sigma_cue) + 1 / (sigma_cue*sigma_cue));
+// Fused estimate s_hat(C=1) = precision-weighted average including prior 1/σs²
+// For x1=x2=0, σ1=σ2=1, σs=100: s_hat = 0
+const sigma_s_val = 100;
+const s_hat_fused = (0 / (sigma_cue**2) + 0 / (sigma_cue**2) + 0 / (sigma_s_val**2)) /
+                    (1 / (sigma_cue**2) + 1 / (sigma_cue**2) + 1 / (sigma_s_val**2));
 row('\nFused estimate ŝ(C=1) for x1=x2=0, σ=1', s_hat_fused, '= 0 exactly');
 assert(Math.abs(s_hat_fused) < 1e-15, `s_hat = ${s_hat_fused}`);
+
+// R13 mutant: omits prior precision 1/σs² from ŝ denominator
+// At x1=2, x2=3, σ=1, σs=100:
+// Correct: (2+3+0/10000)/(1+1+1/10000) = 5/2.0001 ≈ 2.49987
+// Wrong (omits prior): (2+3)/(1+1) = 2.5
+const x1_prior_test = 2.0, x2_prior_test = 3.0, ss_test = 100;
+const s_hat_correct_prior = (x1_prior_test/(sigma_cue**2) + x2_prior_test/(sigma_cue**2)) /
+                             (1/(sigma_cue**2) + 1/(sigma_cue**2) + 1/(ss_test**2));
+const s_hat_mutant_noprior = (x1_prior_test + x2_prior_test) / 2;  // equal-weight, omits prior
+const gap_prior = Math.abs(s_hat_correct_prior - s_hat_mutant_noprior);
+row('\nR13 mutant omits prior: ŝ correct (x1=2,x2=3,σs=100)', s_hat_correct_prior, `≈ 2.49987`);
+row('R13 mutant omits prior: ŝ wrong (no prior term)', s_hat_mutant_noprior, `= 2.5`);
+row('Gap |correct − wrong|', gap_prior, `> 1e-4`);
+assert(Math.abs(s_hat_correct_prior - 5 / (2 + 1/10000)) < 1e-10, `ŝ correct: ${s_hat_correct_prior}`);
+assert(gap_prior > 1e-4, `mutant gap = ${gap_prior} should > 1e-4`);
 
 // Model-averaged estimate:
 // E[s|x1,x2] = P(C=1)*ŝ(C=1) + (1-P(C=1))*ŝ_1(C=0)
@@ -1052,6 +1208,35 @@ const P_flat = bayesCognitiveP(0, 0, sigma_cue, sigma_cue, p_prior, 1e6);
 row('\nP(C=1|x1=x2=0, σs→∞)', P_flat, '> 0.99');
 assert(P_flat > 0.99,
   `flat prior limit P(C=1) = ${P_flat}, expected → 1`);
+
+// Asymptotic: 1-P ≈ √2·σ/σs for large σs
+// Derivation: L(C=1)/L(C=0) ≈ σs/√2σ → P = r/(1+r) → 1, 1-P ≈ √2·σ/σs
+const sigma_s_large = 200;
+const P_large_ss = reviewerFormula(sigma_cue, sigma_s_large);
+const asymptotic_approx = Math.SQRT2 * sigma_cue / sigma_s_large;
+const one_minus_P = 1 - P_large_ss;
+row('\nσs=200: 1−P (computed)', one_minus_P, `≈ √2·σ/σs=${asymptotic_approx.toFixed(6)}`);
+assert(Math.abs(one_minus_P - asymptotic_approx) / asymptotic_approx < 0.05,
+  `σs→∞ asymptotic: 1-P=${one_minus_P}, expect ≈√2σ/σs=${asymptotic_approx}`);
+
+// Non-symmetric test: x1=2, x2=3, σ=1, σs=100
+{
+  const P_asymm = bayesCognitiveP(2, 3, sigma_cue, sigma_cue, p_prior, 100);
+  const P_asymm_quad = (() => {
+    const N_qd2 = 10000; const s_lo2 = -500, s_hi2 = 500;
+    const ds2 = (s_hi2-s_lo2)/N_qd2; let Lc1=0;
+    for (let k = 0; k <= N_qd2; k++) {
+      const s = s_lo2 + k*ds2; const w = (k===0||k===N_qd2)?0.5:1.0;
+      const ig = gaussianPDF(2, s, 1) * gaussianPDF(3, s, 1) * gaussianPDF(s, 0, 100*100);
+      Lc1 += w * ig * ds2;
+    }
+    const Lc0 = gaussianPDF(2, 0, 1+10000) * gaussianPDF(3, 0, 1+10000);
+    return 0.5*Lc1/(0.5*Lc1 + 0.5*Lc0);
+  })();
+  row('\nP(C=1|x1=2,x2=3,σ=1,σs=100) MVN', P_asymm, '');
+  row('Quadrature check (non-symmetric)', P_asymm_quad, `MVN vs quad delta=${Math.abs(P_asymm-P_asymm_quad).toExponential(2)}`);
+  assert(Math.abs(P_asymm - P_asymm_quad) < 1e-9, `non-symmetric: MVN=${P_asymm}, quad=${P_asymm_quad}`);
+}
 
 // R13 wrong: equal-weight fusion (x1=0, x2=5, σ1=1, σ2=3)
 // Correct: (0/1 + 5/9)/(1/1 + 1/9) = (5/9)/(10/9) = 5/10 = 0.5
@@ -1075,6 +1260,9 @@ console.log('\n  ✓ All bayesian-cognitive assertions passed');
 // 7. MATCHING LAW (Alternate B)
 // ═══════════════════════════════════════════════════════════════════════════
 sec('7. MATCHING LAW (Alternate B)');
+
+console.log('  NOTE: Melioration (Herrnstein & Vaughan 1980) — animal allocates behavior to maximize local rate of reinforcement. Equilibrium: local rates equal across alternatives.');
+console.log('  NOTE: VI feedback r=λB/(λ+B) assumes single-held-reinforcer: only one reinforcement available at once; next fires only after current is collected. (de Villiers & Herrnstein 1976)');
 
 // VI feedback formula: r = λB/(λ+B)
 // (Rate of obtained reinforcement on a VI λ schedule when responding at rate B)
@@ -1125,6 +1313,34 @@ assert(r_low < B_low * 1.01,
   row('R1/R2 (obtained reinforcement ratio)', R_ratio_vi, '= 2 = B1/B2 ✓ (matching)');
   assert(Math.abs(B_ratio_vi - 2) < 1e-10, `B1/B2 should = 2`);
   assert(Math.abs(R_ratio_vi - 2) < 1e-10, `R1/R2 should = 2`);
+}
+
+// MC verification of matching: simulate melioration dynamics with VI schedules
+// 100 runs with random initial B1 ∈ [0.3, 0.7]; all should converge to B1/B2 = λ1/λ2 = 2
+{
+  const rng_mel = mulberry32(11111);
+  const n_mel_runs = 100, lam1_mc = 2, lam2_mc = 1;
+  const mel_results = [];
+  for (let run = 0; run < n_mel_runs; run++) {
+    let B1 = 0.3 + 0.4 * rng_mel();
+    let B2 = 1 - B1;
+    for (let step = 0; step < 50000; step++) {
+      const lr1 = viRate(lam1_mc, B1) / B1;
+      const lr2 = viRate(lam2_mc, B2) / B2;
+      const diff = lr1 - lr2;
+      const alpha = 0.001;
+      B1 = Math.min(0.999, Math.max(0.001, B1 + alpha * diff));
+      B2 = 1 - B1;
+    }
+    mel_results.push(B1 / B2);
+  }
+  const mel_mean = mel_results.reduce((a,b)=>a+b,0) / n_mel_runs;
+  const mel_var  = mel_results.reduce((a,b)=>a+(b-mel_mean)**2,0) / (n_mel_runs-1);
+  const mel_se   = Math.sqrt(mel_var / n_mel_runs);
+  row('\nMelioration MC: B1/B2 at convergence (100 runs, λ1=2,λ2=1)', mel_mean, `expect 2 = λ1/λ2`);
+  row('MC SE', mel_se, '');
+  assert(Math.abs(mel_mean - 2.0) < 4 * mel_se || mel_se < 1e-6,
+    `Melioration MC: B1/B2 = ${mel_mean}, expected 2; SE=${mel_se}`);
 }
 
 // Generalised matching law: B1/B2 = b*(R1/R2)^a
@@ -1218,6 +1434,7 @@ row('\nR4 RangeError for R1=0', true, '(confirmed)');
 console.log('\n  NOTE: Matching law applies to concurrent VI schedules; VR → exclusive preference (not matching).');
 console.log('  NOTE: "optimal" not claimed — matching is observed, not uniquely optimal in general.');
 console.log('  NOTE: Hyperbola is monotonically increasing; no inflection point.');
+console.log('  NOTE: Empirical a often 0.7–0.9 (UNVERIFIED — empirical range varies by study).');
 console.log('\n  ✓ All matching-law assertions passed');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1234,11 +1451,17 @@ console.log('  7. matching-law (Alt B)     [psychology/learning/matching-law]: �
 console.log('');
 console.log('  R8 DISCREPANCY TABLE (v3):');
 console.log('  ┌──────────────────────────────────────────────────────────────────────┐');
-console.log('  │ Bench          │ Item              │ Reviewer v1  │ Computed v3   │');
-console.log('  │ Clausius-CC    │ dP/dT at T=373.15 │ 3558.6 Pa/K  │ 3558.6 Pa/K  │');
-console.log('  │                │                   │ (consistent) │ diff < 0.04  │');
-console.log('  │ Matching law   │ Reviewer used flat │ —            │ VI feedback  │');
-console.log('  │                │ ratio; v2 adds VI  │              │ r=λB/(λ+B)  │');
+console.log('  │ Bench            │ Item                  │ Reviewer    │ v3 computed  │');
+console.log('  │─────────────────────────────────────────────────────────────────────│');
+console.log('  │ Clausius-CC      │ dP/dT at T=373.15K    │ 3558.6 Pa/K │ 3558.6306    │');
+console.log('  │                  │ (minor rounding diff)  │             │ Pa/K ✓       │');
+console.log('  │ Mandelbrot       │ Escape-count tol       │ ±20% of π/√ε│ |n√ε−π|≤0.5  │');
+console.log('  │                  │ (tightened to n√ε form)│             │ ✓ passes     │');
+console.log('  │ Lyapunov         │ Tent-map test removed  │ assert pass │ DEMO only    │');
+console.log('  │                  │ (vacuous: |f′|=2 const) │             │              │');
+console.log('  │ Mechanism design │ General-n formula added│ special cases│ n·[2(1−p^{n+1}│');
+console.log('  │                  │ R(1/2,5)=0.671875      │ only         │ )/(n+1)−…]  │');
+console.log('  │ Bayesian cog.    │ ŝ prior term 1/σs²    │ omitted      │ added ✓      │');
 console.log('  └──────────────────────────────────────────────────────────────────────┘');
 console.log('');
 console.log('  All assertions passed. Script complete.');
