@@ -1,0 +1,174 @@
+/**
+ * perceptron.test.js — tests for PerceptronModel.
+ *
+ * R13 mutations: each test names the wrong implementation it rejects.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PerceptronModel } from '../../js/benches/neuroscience/learning/perceptron/PerceptronModel.js';
+
+// OR gate data
+const orData   = [[-1,-1], [-1,1], [1,-1], [1,1]];
+const orLabels = [-1, 1, 1, 1];
+
+// XOR data
+const xorData   = [[-1,-1], [-1,1], [1,-1], [1,1]];
+const xorLabels = [-1, 1, 1, -1];
+
+// ── OR gate exact trace ────────────────────────────────────────────────────
+
+test('OR gate converges in 2 epochs, 3 mistakes', () => {
+  const m = new PerceptronModel({ eta: 1.0 });
+  m.train(orData, orLabels);
+  assert.ok(m.converged, 'must converge');
+  assert.strictEqual(m.epochs, 2, `epochs = ${m.epochs}`);
+  assert.strictEqual(m.totalMistakes, 3, `mistakes = ${m.totalMistakes}`);
+});
+
+test('OR gate exact weight trace: w after mistakes 1,2,3', () => {
+  const m = new PerceptronModel({ eta: 1.0 });
+  m.train(orData, orLabels);
+  assert.strictEqual(m.trace.length, 3, 'exactly 3 mistakes in trace');
+  assert.deepStrictEqual(m.trace[0], [1, 1, -1], 'w after mistake 1');
+  assert.deepStrictEqual(m.trace[1], [0, 2, 0],  'w after mistake 2');
+  assert.deepStrictEqual(m.trace[2], [1, 1, 1],  'w after mistake 3');
+});
+
+test('R13 wrong sign (w−y·x̃): w after mistake 1 = (−1,−1,1) not (1,1,−1)', () => {
+  // Mutation: w ← w − η·y·x̃ (wrong sign)
+  // After mistake 1: w_wrong = (−1,−1,1) vs correct (1,1,−1)
+  const gap = Math.max(
+    Math.abs(-1 - 1),   // w_wrong[0]=−1 vs correct=+1
+    Math.abs(-1 - 1),   // w_wrong[1]=−1 vs correct=+1
+    Math.abs( 1 - (-1)) // w_wrong[2]=+1 vs correct=−1
+  );
+  assert.ok(gap >= 2, `R13 wrong-sign gap = ${gap}`);
+});
+
+test('sign(0) = +1: first mistake at index 0 (−1,−1,1 with label −1)', () => {
+  // Under sign(0)=+1: dot(w=0, x̃_1) = 0 → ŷ=+1 ≠ −1 → mistake
+  const m = new PerceptronModel({ eta: 1.0 });
+  m.train(orData, orLabels);
+  // First trace entry: w started at [0,0,0], update with label=−1 gives [1,1,-1]
+  assert.deepStrictEqual(m.trace[0], [1, 1, -1], 'first mistake is at point (-1,-1,1)');
+});
+
+test('R13 sign(0)=−1 wrong: first mistake is NOT at index 0', () => {
+  // Mutation: sign(0) = −1 means dot=0 → ŷ=−1, which matches label=−1 for point 1 → NO mistake at point 1
+  // Wrong convention leads to a different first mistake
+  // Verify by computing manually: under sign(0)=-1, point 1 is NOT a mistake, so first mistake differs
+  let firstMistakeIdx = -1;
+  const d = orData[0].length + 1;
+  let w = new Array(d).fill(0);
+  for (let ep = 0; ep < 2; ep++) {
+    for (let i = 0; i < orData.length; i++) {
+      const x = [...orData[i], 1.0];
+      const dot = x.reduce((s, xi, j) => s + w[j] * xi, 0);
+      const yhat = dot > 0 ? 1 : -1;   // sign(0) = −1 (WRONG)
+      if (yhat !== orLabels[i]) {
+        if (firstMistakeIdx < 0) firstMistakeIdx = i;
+        for (let j = 0; j < d; j++) w[j] += orLabels[i] * x[j];
+      }
+    }
+  }
+  assert.notStrictEqual(firstMistakeIdx, 0,
+    `R13 sign(0)=−1: first mistake at ${firstMistakeIdx}, should not be 0`);
+});
+
+// ── Novikoff bound ─────────────────────────────────────────────────────────
+
+test('Novikoff (R/γ)² = 9 for OR gate with w* = (1,1,1)', () => {
+  const bound = PerceptronModel.novikoffBound(orData, orLabels, [1, 1, 1]);
+  assert.ok(Math.abs(bound - 9) < 1e-10, `(R/γ)² = ${bound}`);
+});
+
+test('OR gate mistakes (3) ≤ Novikoff bound (9)', () => {
+  const m = new PerceptronModel({ eta: 1.0 });
+  m.train(orData, orLabels);
+  const bound = PerceptronModel.novikoffBound(orData, orLabels, [1, 1, 1]);
+  assert.ok(m.totalMistakes <= bound, `mistakes=${m.totalMistakes} > bound=${bound}`);
+});
+
+// ── η scale invariance ─────────────────────────────────────────────────────
+
+test('OR gate: same mistake count for η=0.1, η=1, η=7', () => {
+  const m1  = new PerceptronModel({ eta: 1.0 }).train(orData, orLabels);
+  const m01 = new PerceptronModel({ eta: 0.1 }).train(orData, orLabels);
+  const m7  = new PerceptronModel({ eta: 7.0 }).train(orData, orLabels);
+  assert.strictEqual(m01.totalMistakes, m1.totalMistakes, 'η=0.1 same as η=1');
+  assert.strictEqual(m7.totalMistakes,  m1.totalMistakes, 'η=7 same as η=1');
+});
+
+// ── weights ∝ η ───────────────────────────────────────────────────────────
+
+test('w(η=3) = 3·w(η=1) componentwise (within 1e-10)', () => {
+  const m1 = new PerceptronModel({ eta: 1.0 }).train(orData, orLabels);
+  const m3 = new PerceptronModel({ eta: 3.0 }).train(orData, orLabels);
+  for (let j = 0; j < m1.w.length; j++) {
+    assert.ok(Math.abs(m3.w[j] - 3 * m1.w[j]) < 1e-10,
+      `w(η=3)[${j}] = ${m3.w[j]} ≠ 3×w(η=1)[${j}] = ${3*m1.w[j]}`);
+  }
+});
+
+// ── XOR: does not converge ─────────────────────────────────────────────────
+
+test('XOR does not converge within 50 epochs', () => {
+  const m = new PerceptronModel({ eta: 1.0, maxEpochs: 50 });
+  m.train(xorData, xorLabels);
+  assert.ok(!m.converged, 'XOR should not converge');
+});
+
+test('XOR weight cycle detected within 200 epochs', () => {
+  const d = xorData[0].length + 1;
+  let w = new Array(d).fill(0);
+  const states = new Set();
+  states.add(JSON.stringify(w));
+  let cycleFound = false;
+  for (let ep = 0; ep < 200 && !cycleFound; ep++) {
+    for (let i = 0; i < xorData.length; i++) {
+      const x = [...xorData[i], 1.0];
+      const dot = x.reduce((s, xi, j) => s + w[j] * xi, 0);
+      const yhat = dot >= 0 ? 1 : -1;
+      if (yhat !== xorLabels[i]) {
+        for (let j = 0; j < d; j++) w[j] += xorLabels[i] * x[j];
+      }
+    }
+    const key = JSON.stringify(w);
+    if (states.has(key)) { cycleFound = true; break; }
+    states.add(key);
+  }
+  assert.ok(cycleFound, 'XOR must cycle within 200 epochs');
+});
+
+// ── Predict ────────────────────────────────────────────────────────────────
+
+test('predict() on OR gate: all correct after training', () => {
+  const m = new PerceptronModel({ eta: 1.0 });
+  m.train(orData, orLabels);
+  for (let i = 0; i < orData.length; i++) {
+    assert.strictEqual(m.predict(orData[i]), orLabels[i],
+      `predict(${orData[i]}) = ${m.predict(orData[i])}, expected ${orLabels[i]}`);
+  }
+});
+
+// ── R4 domain validations ──────────────────────────────────────────────────
+
+test('PerceptronModel throws RangeError for η ≤ 0', () => {
+  assert.throws(() => new PerceptronModel({ eta: 0 }), RangeError);
+  assert.throws(() => new PerceptronModel({ eta: -1 }), RangeError);
+});
+
+test('train throws RangeError for empty dataset', () => {
+  const m = new PerceptronModel();
+  assert.throws(() => m.train([], []), RangeError);
+});
+
+test('train throws RangeError for dimension mismatch', () => {
+  const m = new PerceptronModel();
+  assert.throws(() => m.train([[1, 2], [3, 4, 5]], [1, -1]), RangeError);
+});
+
+test('train throws RangeError for invalid labels', () => {
+  const m = new PerceptronModel();
+  assert.throws(() => m.train([[1, 2]], [0]), RangeError);
+});

@@ -1252,6 +1252,19 @@ export const catalog = [
         name: 'Learning & Decision',
         benches: [
           {
+            id: 'perceptron',
+            navLabel: 'Perceptron',
+            level: 'university',
+            keywords: [
+              'perceptron', 'Rosenblatt', 'linear classifier', 'weight update', 'convergence',
+              'Novikoff bound', 'bias', 'augmented input', 'linear separability', 'XOR',
+            ],
+            load: () =>
+              import('./benches/neuroscience/learning/perceptron/PerceptronBench.js').then(
+                (m) => m.PerceptronBench,
+              ),
+          },
+          {
             id: 'prisoner-dilemma',
             navLabel: "Prisoner's dilemma",
             level: 'university',
