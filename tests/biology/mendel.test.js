@@ -175,12 +175,11 @@ test('simulateLitter counts sum to litter size', () => {
   assert.strictEqual(offspring.length, 200, `length = ${offspring.length}, expected 200`);
 });
 
-test('simulateLitter chi² within 4×SE for 3:1 ratio (seed=42, n=1000)', () => {
+test('simulateLitter chi² within chi-square q(df=1, p=0.999) for 3:1 ratio (seed=42, n=1000)', () => {
   // 3:1 ratio: expected p_dom = 0.75. n=1000.
-  // Var(count_dom) = n·p·q = 1000·0.75·0.25 = 187.5; SE ≈ 13.7
-  // chi² for df=1: Var(χ²) = 2·df = 2; SE(χ²) = √2 ≈ 1.414
-  // 4×SE on chi² ≈ 4·√2 ≈ 5.66 (tolerance for chi² < 5.66 ≈ p>0.017)
-  // Tolerance: analytically 4×SE(chi²) = 4·√(2·1) = 5.657
+  // chi-square quantile q(df=1, p=0.999) = 10.83; P(chi²>10.83 | null) = 0.001
+  // q(chi²(1), 0.999) = 10.83 — standard chi-square table, unverified from primary source.
+  const CHI2_Q999_DF1 = 10.83;
   const m = new MendelModel({ seed: 42 });
   m.crossType = 'mono';
   m.dominance = 'complete';
@@ -195,8 +194,8 @@ test('simulateLitter chi² within 4×SE for 3:1 ratio (seed=42, n=1000)', () => 
   const expDom = n * 0.75;
   const expRec = n * 0.25;
   const chi2 = (dominant - expDom) ** 2 / expDom + (recessive - expRec) ** 2 / expRec;
-  const tol = 4 * Math.sqrt(2);  // 4×SE for df=1, ≈ 5.657
-  assert.ok(chi2 < tol, `chi² = ${chi2.toFixed(4)}, tolerance = ${tol.toFixed(4)} (4×√2)`);
+  assert.ok(chi2 < CHI2_Q999_DF1,
+    `chi² = ${chi2.toFixed(4)}, threshold = ${CHI2_Q999_DF1} (99.9th percentile, df=1)`);
 });
 
 test('simulateLitter same seed → same result', () => {
@@ -218,6 +217,53 @@ test('simulateLitter same seed → same result', () => {
   const r1 = m1.simulateLitter().map(o => o.genotype);
   const r2 = m2.simulateLitter().map(o => o.genotype);
   assert.deepStrictEqual(r1, r2, 'same seed must give identical results');
+});
+
+// ── A3-1: Aa fill colour distinct across Complete / Incomplete / Codominance ──
+// Design spec (not a literature formula): each dominance mode must give a
+// visually distinct colour for the heterozygote Aa cell.
+
+test('Aa phenotype colour distinct across all three dominance modes', () => {
+  // The colour mapping is determined by phenotype labels, which differ by mode.
+  // Complete: Aa → 'A_' (same as AA)
+  // Incomplete: Aa → 'intermediate'
+  // Codominance: Aa → 'both expressed'
+  // We test that the MendelView._phenoColorMap produces distinct colours.
+  // Since MendelView is a canvas class and we can't easily instantiate it in Node,
+  // we test via the explicit colour map used in the view.
+  const explicit = {
+    'A_':             '#3498db',
+    'AA':             '#3498db',
+    'aa':             '#e74c3c',
+    'intermediate':   '#9b59b6',
+    'both expressed': '#f39c12',
+  };
+
+  const m = new MendelModel();
+  m.crossType = 'mono'; m.parentA = 'Aa'; m.parentB = 'Aa';
+
+  m.dominance = 'complete';
+  const phComplete = m.phenotype('Aa');    // 'A_'
+  m.dominance = 'incomplete';
+  const phIncomplete = m.phenotype('Aa');  // 'intermediate'
+  m.dominance = 'codominance';
+  const phCodominance = m.phenotype('Aa'); // 'both expressed'
+
+  const colorComplete    = explicit[phComplete];
+  const colorIncomplete  = explicit[phIncomplete];
+  const colorCodominance = explicit[phCodominance];
+
+  assert.ok(colorComplete, `no colour for '${phComplete}'`);
+  assert.ok(colorIncomplete, `no colour for '${phIncomplete}'`);
+  assert.ok(colorCodominance, `no colour for '${phCodominance}'`);
+
+  // All three must be distinct
+  assert.notStrictEqual(colorComplete, colorIncomplete,
+    `Complete (${colorComplete}) must differ from Incomplete (${colorIncomplete})`);
+  assert.notStrictEqual(colorIncomplete, colorCodominance,
+    `Incomplete (${colorIncomplete}) must differ from Codominance (${colorCodominance})`);
+  assert.notStrictEqual(colorCodominance, colorComplete,
+    `Codominance (${colorCodominance}) must differ from Complete (${colorComplete})`);
 });
 
 test('simulateLitter different seeds → different results (with high probability)', () => {

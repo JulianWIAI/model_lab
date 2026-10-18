@@ -60,6 +60,24 @@ export class MendelView {
     }
     c.textBaseline = 'alphabetic';
 
+    // Legend: colour → phenotype mapping below the Punnett grid
+    {
+      const legendY = gridTop + (cellCount + 1) * cellSize + 8;
+      c.font = '10px system-ui';
+      c.textBaseline = 'middle';
+      let lx = gridLeft;
+      for (const r of pq.phenotypeRatios) {
+        const col = phenoColors[r.label] || '#999';
+        c.fillStyle = col;
+        c.fillRect(lx, legendY, 10, 10);
+        c.fillStyle = theme.color('--text');
+        c.textAlign = 'left';
+        c.fillText(r.label, lx + 14, legendY + 5);
+        lx += c.measureText(r.label).width + 24;
+      }
+      c.textBaseline = 'alphabetic';
+    }
+
     // Bar chart: expected vs observed on the right side
     if (observed && observed.length > 0) {
       const chartLeft = gridLeft + (cellCount + 1) * cellSize + 20;
@@ -72,10 +90,33 @@ export class MendelView {
     }
   }
 
+  /**
+   * Assign colours by phenotype label, with distinct colours for Aa
+   * across all three dominance modes:
+   *   Complete:    A_ (dominant) = blue,       aa = red
+   *   Incomplete:  AA = blue, intermediate = purple, aa = red
+   *   Codominance: AA = blue, both expressed = orange, aa = red
+   * This ensures heterozygote (Aa) cells are visually distinct in every mode.
+   */
   _phenoColorMap(ratios) {
-    const palette = ['#3498db', '#e74c3c', '#2ecc71', '#f39c12'];
+    // Explicit colour assignments for known phenotype labels
+    const explicit = {
+      'A_':             '#3498db',  // blue — complete dominant
+      'AA':             '#3498db',  // blue — homozygous dominant
+      'aa':             '#e74c3c',  // red — homozygous recessive
+      'intermediate':   '#9b59b6',  // purple — incomplete dominance het
+      'both expressed': '#f39c12',  // orange — codominance het
+    };
+    const fallback = ['#3498db', '#e74c3c', '#2ecc71', '#f39c12'];
     const map = {};
-    ratios.forEach((r, i) => { map[r.label] = palette[i % palette.length]; });
+    let fi = 0;
+    ratios.forEach((r) => {
+      if (explicit[r.label]) {
+        map[r.label] = explicit[r.label];
+      } else {
+        map[r.label] = fallback[fi++ % fallback.length];
+      }
+    });
     return map;
   }
 
