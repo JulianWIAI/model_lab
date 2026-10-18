@@ -56,7 +56,7 @@ export class MendelBench extends Bench {
   };
 
   build() {
-    this.model = new MendelModel();
+    this.model = new MendelModel({ seed: 42 });
     this.mendelView = new MendelView(this.view);
     this._observed = [];
     this._chiResult = null;
@@ -148,11 +148,12 @@ export class MendelBench extends Bench {
       },
     }));
 
-    // Readouts for chi², p-value, df — visible without scrolling
+    // Readouts for chi², p-value, df, seed — visible without scrolling
     this.readouts = new ReadoutPanel([
       { key: 'chi2',   label: 'χ²' },
       { key: 'pvalue', label: 'p-value' },
       { key: 'df',     label: 'df' },
+      { key: 'seed',   label: 'seed' },
     ]);
     this.layout.setReadouts(this.readouts);
 
@@ -179,5 +180,6 @@ export class MendelBench extends Bench {
       this.readouts.set('pvalue', this._chiResult.pValue.toFixed(4));
       this.readouts.set('df',     String(this._chiResult.df));
     }
+    this.readouts.set('seed', String(this.model.seed));
   }
 }

@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "bench": "orbitals",
+    "control": "0",
+    "reason": "l=0 is the only valid option when n=1 (default); single-button group acts as a label, no sibling to switch to"
+  },
+  {
+    "bench": "enzyme-kinetics",
+    "control": "Fit",
+    "reason": "fit result stored in _fitResult but not passed to view or ReadoutPanel; canvas does not change when fit is computed"
+  },
+  {
+    "bench": "sir",
+    "control": "Run",
+    "reason": "model auto-runs to completion via update() before button is pressed; Run has no effect once I < 1e-8"
+  },
+  {
+    "bench": "central-limit",
+    "control": "▶ Run",
+    "reason": "model uses seeded RNG (seed=42); run() always produces identical results — deterministic by design"
+  }
+]

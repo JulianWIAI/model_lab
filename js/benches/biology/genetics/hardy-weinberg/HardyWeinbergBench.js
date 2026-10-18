@@ -68,8 +68,7 @@ export class HardyWeinbergBench extends Bench {
     this._running = false;
     this._stepsPerFrame = 1;
 
-    // Start paused; must set before createPauseButton() so button shows correct state
-    this.paused = true;
+    // Bench starts running; createPauseButton() reads this.paused for initial label
     this.layout.addAction(this.createPauseButton());
 
     this.layout.addControl(new Slider({

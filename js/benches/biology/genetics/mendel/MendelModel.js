@@ -9,14 +9,20 @@
  *   Falconer & Mackay (1996). Introduction to Quantitative Genetics, 4th ed. ch. 1.
  */
 
+import { Random } from '../../../../core/Random.js';
+
 export class MendelModel {
-  constructor() {
+  /**
+   * @param {{ seed?: number }} options
+   */
+  constructor({ seed = 42 } = {}) {
     this.crossType = 'mono';
     this.dominance = 'complete';
     this.recombFreq = 0.5;
     this.parentA = 'Aa';
     this.parentB = 'Aa';
     this.litterSize = 100;
+    this.seed = seed;
   }
 
   // Returns array of gametes (strings) for a monohybrid parent genotype
@@ -134,13 +140,15 @@ export class MendelModel {
 
   simulateLitter(n = this.litterSize) {
     const pq = this.punnettSquare();
+    // Use same seed each call for reproducibility
+    const rng = new Random(this.seed);
     const result = [];
     for (let i = 0; i < n; i++) {
       // Pick random gametes weighted by frequency
       let ga, gb;
       if (this.crossType === 'mono') {
-        ga = pq.gameteA[Math.floor(Math.random() * pq.gameteA.length)];
-        gb = pq.gameteB[Math.floor(Math.random() * pq.gameteB.length)];
+        ga = pq.gameteA[Math.floor(rng.next() * pq.gameteA.length)];
+        gb = pq.gameteB[Math.floor(rng.next() * pq.gameteB.length)];
         const alleles = this._sortAlleles(ga, gb);
         const genotype = alleles.join('');
         result.push({ genotype, phenotype: this.phenotype(genotype) });
@@ -148,8 +156,8 @@ export class MendelModel {
         // Di: use weighted sampling
         const gamA = this._diGametes(this.parentA);
         const gamB = this._diGametes(this.parentB);
-        ga = this._weightedPick(gamA).gamete;
-        gb = this._weightedPick(gamB).gamete;
+        ga = this._weightedPick(gamA, rng).gamete;
+        gb = this._weightedPick(gamB, rng).gamete;
         const a1 = ga[0], a2 = gb[0], b1 = ga[1], b2 = gb[1];
         const locA = this._sortAlleles(a1, a2).join('');
         const locB = this._sortAlleles(b1, b2).join('');
@@ -160,8 +168,8 @@ export class MendelModel {
     return result;
   }
 
-  _weightedPick(items) {
-    const r = Random.uniform(0, 1);
+  _weightedPick(items, rng) {
+    const r = rng.next();
     let cumulative = 0;
     for (const item of items) {
       cumulative += item.freq;

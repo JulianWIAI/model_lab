@@ -161,3 +161,76 @@ test("Mendel's peas 315:108:101:32 vs 9:3:3:1 — p-value > 0.05 (data fits)", (
   const { pValue } = m.chiSquare(observed, expected);
   assert.ok(pValue > 0.05, `p = ${pValue}, expected > 0.05`);
 });
+
+// ── A2-1 seeded RNG ────────────────────────────────────────────────────────
+
+test('simulateLitter counts sum to litter size', () => {
+  const m = new MendelModel({ seed: 42 });
+  m.crossType = 'mono';
+  m.dominance = 'complete';
+  m.parentA = 'Aa';
+  m.parentB = 'Aa';
+  m.litterSize = 200;
+  const offspring = m.simulateLitter();
+  assert.strictEqual(offspring.length, 200, `length = ${offspring.length}, expected 200`);
+});
+
+test('simulateLitter chi² within 4×SE for 3:1 ratio (seed=42, n=1000)', () => {
+  // 3:1 ratio: expected p_dom = 0.75. n=1000.
+  // Var(count_dom) = n·p·q = 1000·0.75·0.25 = 187.5; SE ≈ 13.7
+  // chi² for df=1: Var(χ²) = 2·df = 2; SE(χ²) = √2 ≈ 1.414
+  // 4×SE on chi² ≈ 4·√2 ≈ 5.66 (tolerance for chi² < 5.66 ≈ p>0.017)
+  // Tolerance: analytically 4×SE(chi²) = 4·√(2·1) = 5.657
+  const m = new MendelModel({ seed: 42 });
+  m.crossType = 'mono';
+  m.dominance = 'complete';
+  m.parentA = 'Aa';
+  m.parentB = 'Aa';
+  m.litterSize = 1000;
+  const offspring = m.simulateLitter();
+  // Count dominants and recessives
+  const dominant = offspring.filter(o => o.phenotype.includes('_') || o.phenotype.includes('A')).length;
+  const recessive = offspring.length - dominant;
+  const n = offspring.length;
+  const expDom = n * 0.75;
+  const expRec = n * 0.25;
+  const chi2 = (dominant - expDom) ** 2 / expDom + (recessive - expRec) ** 2 / expRec;
+  const tol = 4 * Math.sqrt(2);  // 4×SE for df=1, ≈ 5.657
+  assert.ok(chi2 < tol, `chi² = ${chi2.toFixed(4)}, tolerance = ${tol.toFixed(4)} (4×√2)`);
+});
+
+test('simulateLitter same seed → same result', () => {
+  // Same seed must produce identical offspring sequence
+  const m1 = new MendelModel({ seed: 123 });
+  m1.crossType = 'mono';
+  m1.dominance = 'complete';
+  m1.parentA = 'Aa';
+  m1.parentB = 'Aa';
+  m1.litterSize = 50;
+
+  const m2 = new MendelModel({ seed: 123 });
+  m2.crossType = 'mono';
+  m2.dominance = 'complete';
+  m2.parentA = 'Aa';
+  m2.parentB = 'Aa';
+  m2.litterSize = 50;
+
+  const r1 = m1.simulateLitter().map(o => o.genotype);
+  const r2 = m2.simulateLitter().map(o => o.genotype);
+  assert.deepStrictEqual(r1, r2, 'same seed must give identical results');
+});
+
+test('simulateLitter different seeds → different results (with high probability)', () => {
+  // Different seeds should give different sequences (with overwhelming probability)
+  const m1 = new MendelModel({ seed: 1 });
+  m1.crossType = 'mono'; m1.dominance = 'complete';
+  m1.parentA = 'Aa'; m1.parentB = 'Aa'; m1.litterSize = 100;
+
+  const m2 = new MendelModel({ seed: 999 });
+  m2.crossType = 'mono'; m2.dominance = 'complete';
+  m2.parentA = 'Aa'; m2.parentB = 'Aa'; m2.litterSize = 100;
+
+  const r1 = m1.simulateLitter().map(o => o.genotype).join('');
+  const r2 = m2.simulateLitter().map(o => o.genotype).join('');
+  assert.notStrictEqual(r1, r2, 'different seeds should give different results');
+});
