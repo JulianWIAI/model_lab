@@ -116,3 +116,26 @@ export const CC_RK4_RATIO_HI = 18;
 
 /** Round-trip T_b recovery tolerance (K) */
 export const CC_TB_RECOVERY_TOL = 0.001;
+
+// ── Mechanism design (Myerson): tolerances ─────────────────────────────────
+
+/** Deterministic tolerance for exact revenue formulas (FP limit) */
+export const MD_EXACT_TOL = 1e-10;
+
+/** Number of MC trials for first-price auction tests */
+export const MD_MC_NTRIALS = 100000;
+
+/** RNG seed for first-price no-reserve MC */
+export const MD_MC_SEED = 31415;
+
+/** RNG seed for first-price with-reserve MC */
+export const MD_MC_RESERVE_SEED = 31416;
+
+/** Relative tolerance for MC SD check (10%) */
+export const MD_SD_REL_TOL = 0.10;
+
+/** Bulow-Klemperer gap: R_3(0) - R_2(1/2) = 1/2 - 5/12 = 1/12 ≈ 0.0833 */
+export const MD_BK_GAP = 0.08;
+
+/** R13 wrong virtual value gap: correct reserve yields R=5/12, wrong yields R=0 */
+export const MD_R13_VV_GAP = 0.3;

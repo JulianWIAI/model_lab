@@ -1231,6 +1231,19 @@ export const catalog = [
                 (m) => m.AuctionBench,
               ),
           },
+          {
+            id: 'mechanism-design',
+            navLabel: 'Mechanism design',
+            level: 'graduate',
+            keywords: [
+              'mechanism design', 'Myerson', 'optimal auction', 'virtual value',
+              'reserve price', 'Bulow-Klemperer', 'revenue equivalence', 'IPV',
+            ],
+            load: () =>
+              import('./benches/economics/game-theory/mechanism-design/MechanismDesignBench.js').then(
+                (m) => m.MechanismDesignBench,
+              ),
+          },
         ],
       },
       {

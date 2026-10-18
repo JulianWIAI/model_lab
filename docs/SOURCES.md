@@ -569,3 +569,14 @@ The kernel formula and all numerical values are identical; only the sign of the 
 - R5 STOP note: NIST fetch attempted 2026-10-18; JANAFG and phase-change pages did not contain DH_vap directly. Value 40660 J/mol used but marked UNVERIFIED.
 - T_b = 373.15 K: steam tables convention. ITS-90 gives 373.124 K (footnote only).
 - Clausius, R. (1850) *Ann Phys* 155:500 -- cited, not fetched.
+
+### Mechanism Design (Myerson)
+- Virtual value psi(v) = 2v - 1 for U[0,1]: anchor-derived (standard textbook result).
+- Revenue R_n(p) = n*[2(1-p^{n+1})/(n+1) - (1-p^n)/n]: anchor-derived.
+- Special cases: R_1(0)=0, R_1(1/2)=1/4, R_2(0)=1/3, R_2(1/2)=5/12, R_3(0)=1/2, R_5(1/2)=43/64: anchor-verified.
+- Optimal reserve p*=1/2 (independent of n): follows from psi(p*)=0.
+- Bulow-Klemperer: R_n(0) > R_{n-1}(p*) for n >= 3: anchor-verified for n=3.
+- First-price BNE b*(v) = (n-1)/n * v (no reserve): cited (Myerson 1981).
+- First-price BNE b*(v) = v/2 + p*^2/(2v) for v >= p* (with reserve): cited (Myerson 1981).
+- Myerson, R.B. (1981) *Math OR* 6:58-73 -- cited, not fetched.
+- Bulow, J. & Klemperer, P. (1996) *Am Econ Rev* 86:180-194 -- cited, not fetched.
