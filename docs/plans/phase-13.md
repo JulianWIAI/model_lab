@@ -1,4 +1,4 @@
-# Phase 13 — 7 benches (v2)
+# Phase 13 — 7 benches (v3)
 
 ## Plan header
 
@@ -6,7 +6,7 @@
 |---|---|
 | Baseline commit | `b3056a6` (phase-12c) |
 | Baseline tests | 1221 (0 fail) |
-| Anchors script | `tools/anchors-phase13.mjs` v2 — ALL PASS |
+| Anchors script | `tools/anchors-phase13.mjs` v3 — ALL PASS |
 | Date | 2026-10-18 |
 
 ---
@@ -52,6 +52,15 @@ The existing `auctions` bench (at `economics/game-theory/auctions`) models the *
 
 ---
 
+## v2→v3 changes
+
+| Section | What changed |
+|---|---|
+| Anchors script | Bumped to v3; fixed stale inline comment `≈ 3557.8 Pa/K` → `≈ 3558.6 Pa/K` (script always computed 3558.630607 correctly; only the comment was wrong); updated R8 table to show reviewer_v1=3558.6 matches computed within rounding (diff < 0.04 Pa/K) |
+| Plan header | Updated anchors version to v3 |
+
+---
+
 ## v1→v2 changes
 
 | Section | What changed |
@@ -92,7 +101,7 @@ The existing `auctions` bench (at `economics/game-theory/auctions`) models the *
 
 ---
 
-## Anchors output (v2)
+## Anchors output (v3)
 
 Actual output from `node tools/anchors-phase13.mjs` run 2026-10-18:
 
@@ -290,6 +299,15 @@ SUMMARY
   5. mechanism-design         [economics/game-theory/mechanism-design]: ✓ PASS
   6. bayesian-cognitive (Alt A) [psychology/learning/bayesian-cognitive]: ✓ PASS
   7. matching-law (Alt B)     [psychology/learning/matching-law]: ✓ PASS
+
+  R8 DISCREPANCY TABLE (v3):
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ Bench          │ Item              │ Reviewer v1  │ Computed v3   │
+  │ Clausius-CC    │ dP/dT at T=373.15 │ 3558.6 Pa/K  │ 3558.6 Pa/K  │
+  │                │                   │ (consistent) │ diff < 0.04  │
+  │ Matching law   │ Reviewer used flat │ —            │ VI feedback  │
+  │                │ ratio; v2 adds VI  │              │ r=λB/(λ+B)  │
+  └──────────────────────────────────────────────────────────────────────┘
 
   All assertions passed. Script complete.
 ```

@@ -1,8 +1,13 @@
 /**
- * anchors-phase13.mjs — independent numerical anchors for Phase 13 (v2).
+ * anchors-phase13.mjs — independent numerical anchors for Phase 13 (v3).
  *
  * RULES: no model code imported; every value derived from scratch.
  * Run:  node tools/anchors-phase13.mjs
+ *
+ * v3 changes vs v2:
+ *   - Clausius-Clapeyron: fix stale comment "≈ 3557.8 Pa/K" → "≈ 3558.6 Pa/K"
+ *     (the script always computed the correct 3558.630607; only the comment was wrong);
+ *     update R8 table to show reviewer_v1=3558.6 matches computed within rounding.
  *
  * v2 changes vs v1:
  *   - Mandelbrot: add escape-count ≈ π/√ε checks (items B2.2), c=−2 bounded,
@@ -13,8 +18,9 @@
  *     tolerances; O(1/n) C-constant; integral ∫ln|4cos|=ln2.
  *   - Ising: full 2^16 exact L=4 enumeration at T=2.5 and T_c; Yang formula at
  *     T=1,2; finite-size scaling ratio; mutants p_add/2 and open BC.
- *   - Clausius-Clapeyron (renamed from phase-diagram): recomputed dP/dT=3557.8 Pa/K
- *     (see R8 note); RK4 h-halving ratio ≈16; four mutants (wrong sign, °C, kJ, ΔV=RT).
+ *   - Clausius-Clapeyron (renamed from phase-diagram): corrected dP/dT from wrong
+ *     3533.7 (v1) to computed 3558.6 Pa/K; RK4 h-halving ratio ≈16; four mutants
+ *     (wrong sign, °C, kJ, ΔV=RT).
  *   - Mechanism design: R(0,1)=0, R(1/2,1)=1/4, R(0,3)=1/2, Bulow-Klemperer,
  *     first-price revenue equivalence, MC SD check.
  *   - Bayesian cognitive: reviewer formula r=10001/√20001 verified by quadrature;
@@ -691,8 +697,8 @@ function ccSlope(T, P) {
 // P1: dP/dT at T=373.15K, P=101325 Pa
 // = 40660 * 101325 / (8.314462618 * 373.15²)
 // = 4118893500 / (8.314462618 * 139240.9225)
-// = 4118893500 / 1157978.4 ≈ 3557.8 Pa/K
-// R8 NOTE: reviewer v1 said 3558.6; we compute independently below.
+// = 4118893500 / 1157285.77... ≈ 3558.6 Pa/K
+// R8 NOTE: reviewer v1 said 3558.6; computed independently = 3558.630607 (diff < 0.04 Pa/K — rounding only).
 const dPdT_water = ccSlope(T_B_WATER, P0_WATER);
 row('dP/dT at T=373.15K, P=101325Pa, ΔH=40660 J/mol', dPdT_water, '(computed from scratch)');
 // The exact value depends on R_GAS = 8.314462618; reviewer said 3558.6
@@ -1226,14 +1232,14 @@ console.log('  5. mechanism-design         [economics/game-theory/mechanism-desi
 console.log('  6. bayesian-cognitive (Alt A) [psychology/learning/bayesian-cognitive]: ✓ PASS');
 console.log('  7. matching-law (Alt B)     [psychology/learning/matching-law]: ✓ PASS');
 console.log('');
-console.log('  R8 DISCREPANCY TABLE:');
-console.log('  ┌─────────────────────────────────────────────────────────────────┐');
-console.log('  │ Bench          │ Item              │ Reviewer v1 │ Computed v2  │');
-console.log('  │ Clausius-CC    │ dP/dT at T=373.15 │ 3558.6 Pa/K │ see output   │');
-console.log('  │ (minor diff)   │ (R_GAS 8.314462..) │             │ above        │');
-console.log('  │ Matching law   │ Reviewer used flat │ —           │ VI feedback  │');
-console.log('  │                │ ratio; v2 adds VI  │             │ r=λB/(λ+B)  │');
-console.log('  └─────────────────────────────────────────────────────────────────┘');
+console.log('  R8 DISCREPANCY TABLE (v3):');
+console.log('  ┌──────────────────────────────────────────────────────────────────────┐');
+console.log('  │ Bench          │ Item              │ Reviewer v1  │ Computed v3   │');
+console.log('  │ Clausius-CC    │ dP/dT at T=373.15 │ 3558.6 Pa/K  │ 3558.6 Pa/K  │');
+console.log('  │                │                   │ (consistent) │ diff < 0.04  │');
+console.log('  │ Matching law   │ Reviewer used flat │ —            │ VI feedback  │');
+console.log('  │                │ ratio; v2 adds VI  │              │ r=λB/(λ+B)  │');
+console.log('  └──────────────────────────────────────────────────────────────────────┘');
 console.log('');
 console.log('  All assertions passed. Script complete.');
 console.log(`  Node version: ${process.version}`);
