@@ -965,6 +965,19 @@ export const catalog = [
                 (m) => m.LogisticMapBench,
               ),
           },
+          {
+            id: 'mandelbrot',
+            navLabel: 'Mandelbrot set',
+            level: 'university',
+            keywords: [
+              'Mandelbrot set', 'fractal', 'complex dynamics', 'escape time',
+              'Julia set', 'period doubling', 'cardioid', 'iteration',
+            ],
+            load: () =>
+              import('./benches/math/dynamics/mandelbrot/MandelbrotBench.js').then(
+                (m) => m.MandelbrotBench,
+              ),
+          },
         ],
       },
       {

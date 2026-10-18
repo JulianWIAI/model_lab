@@ -533,3 +533,15 @@ The kernel formula and all numerical values are identical; only the sign of the 
 | reinforcement-learning | Q-learning update rule | algebraic | No empirical constants |
 | auctions | BNE b*(v)=(N-1)/N·v, revenue equivalence | algebraic | Symmetric IPV uniform only |
 | voting-systems | Plurality, Borda, Condorcet; Arrow's theorem | algebraic | No empirical constants |
+
+---
+
+## Phase 13
+
+### Mandelbrot set
+- Iteration formula z_{n+1} = z_n^2 + c, z_0 = 0: standard definition of the Mandelbrot set. Algebraically exact.
+- Escape criterion |z| > 2: anchor-derived (sufficient because |z|>2 and |c|<=2 implies divergence).
+- Period-2 disc centre c=-1, radius 1/4: anchor-derived (multiplier 4(c+1), stability |4(c+1)|<1).
+- Escape-count asymptotic n ~ pi/sqrt(eps) for c = 1/4 + eps: cited (Lavaurs 1989, UNVERIFIED).
+- Mandelbrot, B.B. (1980) *Annals NY Acad Sci* 357:249-259 -- cited, not fetched.
+- Lavaurs, P. (1989) *Systemes dynamiques holomorphes*, Thesis, Universite Paris-Sud -- cited, not fetched, UNVERIFIED.

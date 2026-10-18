@@ -39,3 +39,16 @@ export const COAL_N10_NE1000_TMRCA = 3600.0;
 export const COAL_N10_NE1000_SD    = 2152.339982;
 /** H_9 = 1 + 1/2 + 1/3 + ... + 1/9 */
 export const H9 = 1 + 1/2 + 1/3 + 1/4 + 1/5 + 1/6 + 1/7 + 1/8 + 1/9;
+
+// ── Mandelbrot: deterministic tolerances ─────────────────────────────────────
+
+/** Deterministic tolerance for exact iteration counts (integer result) */
+export const MANDELBROT_EXACT_TOL = 1e-10;
+
+/** Lavaurs 1989 escape-count asymptotic: |n*sqrt(eps) - pi| <= this value.
+ *  The asymptotic has error O(sqrt(eps)); 0.5 is generous for eps <= 0.01.
+ *  CITED NOT FETCHED, UNVERIFIED. */
+export const MANDELBROT_LAVAURS_TOL = 0.5;
+
+/** R13 wrong-radius gap: correct(maxIter=1000) - wrong(escapes quickly) >= 999 */
+export const MANDELBROT_R13_GAP = 999;
