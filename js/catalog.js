@@ -730,6 +730,20 @@ export const catalog = [
               ),
           },
           {
+            id: 'coalescence',
+            navLabel: 'Coalescence',
+            level: 'graduate',
+            keywords: [
+              'coalescence', 'Kingman', 'MRCA', 'genealogy', 'effective population size',
+              'Watterson estimator', 'Tajima D', 'segregating sites', 'pairwise diversity',
+              'population genetics', 'neutral theory',
+            ],
+            load: () =>
+              import('./benches/biology/evolution/coalescence/CoalescenceBench.js').then(
+                (m) => m.CoalescenceBench,
+              ),
+          },
+          {
             id: 'selection',
             navLabel: 'Truncation selection',
             level: 'university',
