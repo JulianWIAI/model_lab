@@ -588,3 +588,14 @@ The kernel formula and all numerical values are identical; only the sign of the 
 - Separate estimate ŝ_i = xi·σs²/(σi²+σs²): standard regression to prior.
 - Asymptotic: 1-P ≈ √2·σ/σs for large σs: anchor-verified at σs=200 within 5%.
 - Körding KP, Beierholm U, Ma WJ, Quartz S, Tenenbaum JB, Shams L (2007) *PLOS ONE* 2(9):e943 -- cited, not fetched.
+
+### Matching Law
+- VI feedback r = λB/(λ+B): anchor-derived. Saturation (B>>λ → r→λ) and linearity (B<<λ → r≈B) verified.
+- Strict matching B1/B2 = R1/R2 from melioration (equal local rates): anchor-derived algebraically.
+- Generalised matching B1/B2 = b·(R1/R2)^a: anchor-derived. Log-linear form verified.
+- Herrnstein hyperbola B = kR/(R+Re): anchor-derived. Half-maximum at R=Re verified.
+- Melioration MC (100 runs, λ1=2, λ2=1): converges to B1/B2=2 with SE < 1e-6.
+- VR exclusive preference: anchor-verified (k1=5 < k2=10 → B1→1).
+- Empirical a often 0.7-0.9: **UNVERIFIED** (empirical range varies by study).
+- de Villiers PA, Herrnstein RJ (1976) *Psychol Bull* 83(6):1131-1153 -- cited, not fetched.
+- Herrnstein RJ, Vaughan DH Jr. (1980) Melioration and behavioral allocation. In Staddon (Ed.) -- cited, not fetched.

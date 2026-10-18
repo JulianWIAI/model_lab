@@ -156,3 +156,21 @@ export const BC_R13_PRIOR_GAP = 1e-4;
 
 /** R13 gap: equal-weight vs precision-weighted fusion (σ1=1,σ2=3,x1=0,x2=5) */
 export const BC_R13_FUSION_GAP = 1.9;
+
+// ── Matching law: tolerances ───────────────────────────────────────────────
+
+/** Deterministic tolerance for exact algebraic results (FP limit) */
+export const ML_EXACT_TOL = 1e-10;
+
+/** RNG seed for melioration MC */
+export const ML_MEL_SEED = 11111;
+
+/** Number of MC runs for melioration convergence */
+export const ML_MEL_NRUNS = 100;
+
+/** Under-matching gap: strict(a=1) - under(a=0.8) at R1/R2=4.
+ *  strict=4, under=4^0.8=3.031; gap=0.969 > 0.5 */
+export const ML_UNDERMATCHING_GAP = 0.5;
+
+/** R13 gap: a=1 fixed vs a=0.8 at R1/R2=4. Same as under-matching gap. */
+export const ML_R13_EXPONENT_GAP = 0.5;

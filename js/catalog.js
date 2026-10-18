@@ -1423,6 +1423,19 @@ export const catalog = [
                 (m) => m.BayesCognitiveBench,
               ),
           },
+          {
+            id: 'matching-law',
+            navLabel: 'Matching law',
+            level: 'university',
+            keywords: [
+              'matching law', 'Herrnstein', 'melioration', 'concurrent schedules',
+              'reinforcement', 'VI schedule', 'under-matching', 'bias',
+            ],
+            load: () =>
+              import('./benches/psychology/learning/matching-law/MatchingLawBench.js').then(
+                (m) => m.MatchingLawBench,
+              ),
+          },
         ],
       },
     ],
