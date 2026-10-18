@@ -144,7 +144,7 @@ export class EnzymeKineticsBench extends Bench {
   update(_dt) {}
 
   draw() {
-    this.kineticsView.draw(this.model, this._data);
+    this.kineticsView.draw(this.model, this._data, this._fitResult);
     this.layout.setReadout('app-km', `${this.model.apparentKm.toFixed(2)} µM`);
     this.layout.setReadout('app-vmax', `${this.model.apparentVmax.toFixed(2)} µM/s`);
     if (this._fitResult) {

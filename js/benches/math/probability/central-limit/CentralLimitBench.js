@@ -123,10 +123,13 @@ export class CentralLimitBench extends Bench {
       },
     }));
 
-    // ── Run button ──
+    // ── Run button — each press increments seed for reproducible but different results ──
     this.layout.addControl(new ActionButton({
       label: '▶ Run',
-      onClick: () => { this.model.run(); },
+      onClick: () => {
+        this.model.seed += 1;
+        this.model.run();
+      },
     }));
 
     this.readouts = new ReadoutPanel([
@@ -136,6 +139,7 @@ export class CentralLimitBench extends Bench {
       { key: 'obsSD',   label: 'Observed SD' },
       { key: 'obsSk',   label: 'Observed skew' },
       { key: 'iqr',     label: 'IQR of means' },
+      { key: 'seed',    label: 'Seed' },
     ]);
     this.layout.setReadouts(this.readouts);
 
@@ -157,5 +161,6 @@ export class CentralLimitBench extends Bench {
     this.readouts.set('obsSD',   this.model.observedSD.toFixed(4));
     this.readouts.set('obsSk',   this.model.observedSkewness().toFixed(3));
     this.readouts.set('iqr',     this.model.observedIQR().toFixed(4));
+    this.readouts.set('seed',    String(this.model.seed));
   }
 }

@@ -131,6 +131,7 @@ export class MendelBench extends Bench {
     this.layout.addAction(new ActionButton({
       label: 'Cross',
       onClick: () => {
+        this.model.seed += 1;  // each press gives different but deterministic results
         const offspring = this.model.simulateLitter();
         const pq = this.model.punnettSquare();
         // Count observed by phenotype

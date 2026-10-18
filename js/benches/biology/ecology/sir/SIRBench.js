@@ -42,11 +42,12 @@ export class SIRBench extends Bench {
       onInput: v => { this.model.gamma = v; this.model.reset(); },
     }));
 
-    // Run button
+    // Run button — resets model and replays simulation from t=0
     this.layout.addControl(new ActionButton({
       id: this.controlId('run'),
       label: 'Run',
       onClick: () => {
+        this.model.reset();
         // Step until I < 1e-6
         for (let i = 0; i < 50000 && this.model.I > 1e-6; i++) {
           this.model.step(0.1);
@@ -73,10 +74,7 @@ export class SIRBench extends Bench {
   }
 
   update(_dt) {
-    // Step continuously while I > threshold
-    if (this.model.I > 1e-8) {
-      for (let i = 0; i < 3; i++) this.model.step(0.1);
-    }
+    // No auto-stepping: press Run to replay simulation from t=0
   }
 
   draw() {

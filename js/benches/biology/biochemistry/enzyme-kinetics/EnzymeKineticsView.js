@@ -10,7 +10,7 @@ export class EnzymeKineticsView {
     this.showLineweaver = false;
   }
 
-  draw(model, dataPoints = []) {
+  draw(model, dataPoints = [], fitResult = null) {
     const c = this.canvasView.begin();
     const { width: w, height: h } = this.canvasView;
 
@@ -20,11 +20,11 @@ export class EnzymeKineticsView {
     if (this.showLineweaver) {
       this._drawLineweaver(c, w, h, model, dataPoints);
     } else {
-      this._drawMM(c, w, h, model, dataPoints);
+      this._drawMM(c, w, h, model, dataPoints, fitResult);
     }
   }
 
-  _drawMM(c, w, h, model, dataPoints) {
+  _drawMM(c, w, h, model, dataPoints, fitResult = null) {
     const maxS = model.apparentKm * 10;
     const maxV = model.apparentVmax * 1.15;
     const axes = new Axes(c, { left: 50, top: 16, right: w - 12, bottom: h - 30 }, [0, maxS], [0, maxV]);
@@ -62,6 +62,15 @@ export class EnzymeKineticsView {
     dataPoints.forEach(({ s, v }) => {
       axes.point([s, v], { color: theme.color('--accent'), r: 4 });
     });
+
+    // Fit curve overlay (green dashed) when fit result available
+    if (fitResult && fitResult.Km > 0 && fitResult.Vmax > 0) {
+      const fitCurve = Array.from({ length: nPoints }, (_, i) => {
+        const s = (i / (nPoints - 1)) * maxS;
+        return [s, fitResult.Vmax * s / (fitResult.Km + s)];
+      });
+      axes.polyline(fitCurve, { color: '#2ecc71', lineWidth: 2, dash: [6, 3] });
+    }
   }
 
   _drawLineweaver(c, w, h, model, dataPoints) {
