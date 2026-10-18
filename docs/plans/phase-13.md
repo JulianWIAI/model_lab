@@ -1,54 +1,75 @@
-# Phase 13 — 7 benches (v1)
+# Phase 13 — 7 benches (v2)
 
-## Plan header (v1)
+## Plan header
 
 | Field | Value |
 |---|---|
-| Baseline commit | `0ca8b3f` (phase-12b) |
-| Baseline tests | 1194 (0 fail) |
-| Anchors script | `tools/anchors-phase13.mjs` v1 — ALL PASS |
+| Baseline commit | `b3056a6` (phase-12c) |
+| Baseline tests | 1221 (0 fail) |
+| Anchors script | `tools/anchors-phase13.mjs` v2 — ALL PASS |
 | Date | 2026-10-18 |
 
-git log (top 5):
+---
+
+## Catalog grep evidence
+
+### `grep -n "bayes|cue|multisens|matching|herrnstein|mandel|lyap|binder|wolff|clapeyron|vapor|myerson|reserve|auction" js/catalog.js`
+
 ```
-0ca8b3f fix(phase-12b): exact WF sampler, series tests, variances, R16, review complete
-777917c fix(phase-12b): fix 3 HIGH and 2 MED vacuous/weak tests
-0be580e feat(coalescence): add Kingman coalescent bench (5/5 Phase 12)
-00fbc05 feat(neutral-theory): add WF bench with exact Markov-chain solver (I-Q)^-1
-e9e85f2 feat(network-effects): add tipping-point ODE bench with RK4 (no clamp), dt-halving test
+1001:            id: 'bayes',
+1006:              import('./benches/math/probability/bayes/BayesBench.js').then(
+1170:            id: 'auctions',
+1174:              'auction', 'BNE', 'Bayesian Nash equilibrium', 'first-price', 'second-price',
+1178:              import('./benches/economics/game-theory/auctions/AuctionBench.js').then(
 ```
 
-git tags: phase-12b, phase-12, phase-11c, phase-11b, phase-11, phase-10c, …
+### `grep -rln "bayes|cue|multisens|matching|herrnstein|mandel|lyap|binder|wolff|clapeyron|vapor|myerson|reserve|auction" js/benches/`
+
+```
+js/benches/chemistry/kinetics/mechanisms/MechanismsModel.js
+js/benches/chemistry/acids-bases/titration/TitrationBench.js
+js/benches/chemistry/atomic/spectra/SpectraModel.js
+js/benches/psychology/learning/rescorla-wagner/RescorlaWagnerModel.js
+js/benches/psychology/learning/rescorla-wagner/RescorlaWagnerBench.js
+js/benches/math/dynamics/logistic-map/LogisticMapModel.js
+js/benches/math/dynamics/logistic-map/LogisticMapBench.js
+js/benches/math/probability/information-theory/InformationTheoryBench.js
+js/benches/math/probability/bayes/BayesBench.js
+js/benches/economics/game-theory/auctions/AuctionBench.js
+js/benches/economics/game-theory/auctions/AuctionModel.js
+js/benches/economics/game-theory/auctions/AuctionView.js
+js/benches/physics/mechanics/orbits/OrbitsBench.js
+js/benches/biology/genetics/mendel/MendelModel.js
+```
+
+None of the 7 new Phase 13 benches appear in `js/catalog.js`.
 
 ---
 
-## Catalog grep evidence (benches not yet built)
+## How mechanism-design differs from auctions
 
-None of the 7 chosen benches appear in `js/catalog.js`:
-
-```
-$ grep -E "mandelbrot|lyapunov|ising-scaling|phase-diagram|mechanism-design|bayesian-cognitive|matching-law" js/catalog.js
-(no output)
-```
-
-Confirmed by directory listing:
-- `js/benches/math/dynamics/` contains only: `logistic-map`, `ode-explorer`, `phase-plane` — no `mandelbrot` or `lyapunov` subdirectory
-- `js/benches/physics/statistical-mechanics/` contains only: `ising` — no `ising-scaling`
-- `js/benches/chemistry/thermodynamics/` contains only: `gibbs`, `hess` — no `phase-diagram`
-- `js/benches/economics/game-theory/` contains only: `auctions`, `nash-equilibria` — no `mechanism-design`
-- `js/benches/psychology/learning/` contains only: `perceptron`, `prisoner-dilemma`, `rescorla-wagner`, `opinion-dynamics`, `reinforcement-learning` — no `bayesian-cognitive` or `matching-law`
+The existing `auctions` bench (at `economics/game-theory/auctions`) models the **bidder's strategy** in a symmetric IPV first-price sealed-bid auction: it computes the Bayesian Nash Equilibrium bid function b*(v) = (N-1)/N · v and verifies revenue equivalence between first- and second-price formats. The new `mechanism-design` bench models the **seller's problem**: given that bidders play truthfully, which allocation rule and reserve price maximise the seller's expected revenue? This requires Myerson's virtual value ψ(v) = v − (1−F(v))/f(v), the optimal reserve p* where ψ(p*)=0, and the Bulow-Klemperer theorem comparing reserve policies across bidder counts. In short, `auctions` takes the mechanism as given and solves for equilibrium bids; `mechanism-design` takes bidder values as given and designs the optimal mechanism.
 
 ---
 
-## v1→v2→... changes table
+## v1→v2 changes
 
-| Version | What changed |
+| Section | What changed |
 |---|---|
-| v1 | Initial draft. All 7 benches specified. |
+| Plan header | Baseline updated to `b3056a6` (phase-12c, 1221 tests) |
+| Mandelbrot | Added escape-count ≈ π/√ε checks at 3 ε values; added c=−2 bounded test; added period-2 multiplier formula; added MLC conjecture note; added Li-Yorke/Sharkovskii restriction to real c; removed stale "c=−1 bounded" predict (replaced by c=−2) |
+| Lyapunov | Replaced direct-derivative tent-map with Benettin two-orbit method; added float-orbit-collapse demonstration (x₀=0.5 collapses to 0 at step 2); added r=2.5, r=3.2, r=1+√6 checks with derived tolerances; added ∫ln\|4cos\|=ln2 quadrature; added O(1/n) C-constant |
+| Ising | Added full 2^16 exact L=4 enumeration at T=2.5 and T_c; added Yang magnetisation formula at T=1,2; added finite-size scaling ratio; added mutants p_add/2 and open BC; removed β log-log slope (moved to a note); removed mean-field β and finite-size β claims; updated U* citation to Kamieniarz-Blöte 1993 |
+| Clausius-Clapeyron | Renamed from "phase-diagram"; added 4 mutants (wrong sign, °C, kJ, ΔV=RT); added RK4 h-halving ratio test ≈16; corrected predict answer for dP/dT from wrong "3533.7" to computed 3558.6 Pa/K; added ITS-90 footnote |
+| Mechanism design | Added R(0,1)=0, R(1/2,1)=1/4, R(0,3)=1/2; added Bulow-Klemperer check; added first-price revenue equivalence MC; added MC SD check; added limits section |
+| Bayesian cognitive | Changed from flat-prior to proper Gaussian prior (σs=100); verified reviewer formula r=10001/√20001, P≈0.9860; added quadrature as independent algorithm; added model-averaged estimate; corrected Körding et al. last author to Shams |
+| Matching law | Added VI feedback formula r=λB/(λ+B); added equal-local-rates melioration derivation; added VR exclusive preference simulation; removed "optimal" and "inflection"; added VI/VR contrast note |
+| R17 (new rule) | Added R17: reviewer-formula discrepancies reported as R8 table in anchors output |
+| R18 (new rule) | Added R18: all B2 items verified independently in anchors v2 |
 
 ---
 
-## Rules
+## Rules R1–R18
 
 - **R1 Anchor first.** Before any bench plan is shown, every formula gets an independent numerical check (brute-force simulation, high-precision recomputation or a different algorithm). The result is printed in the plan next to the expected value.
 - **R2 Tolerances.** Deterministic checks: 1e-10 unless the algorithm limits it. Stochastic checks: 4 × the analytic standard error of the statistic, derived in a comment. Never tune a seed or tolerance to pass. Numerical checks must also pass when dt or h is halved (convergence), not only at the chosen step.
@@ -66,10 +87,12 @@ Confirmed by directory listing:
 - **R14 Measured coverage.** Run `node --test --experimental-test-coverage` after every phase; paste uncovered lines per new model file. Every branch needs a test with an assertion. A typed matrix is not coverage.
 - **R15 No uncontrolled approximations.** An approximation (normal-for-binomial, table lookup, truncated series) needs a tested error bound. No silent clamping in samplers or integrators.
 - **R16 Shared tolerances.** Tolerances in test files and anchors scripts come from `tools/tolerances.mjs`. Mutation-check gaps use the same constants.
+- **R17 R8 table in anchors.** The anchors script must print a summary R8 discrepancy table at the end listing every reviewer fact that was found incorrect or needed correction. If a value was confirmed correct, it need not appear in the table.
+- **R18 B2 independent verification.** All reviewer facts from B2 must be independently computed in the anchors script from scratch; no copying of reviewer values into assertions without independent derivation.
 
 ---
 
-## Anchors output (v1)
+## Anchors output (v2)
 
 Actual output from `node tools/anchors-phase13.mjs` run 2026-10-18:
 
@@ -78,35 +101,54 @@ Actual output from `node tools/anchors-phase13.mjs` run 2026-10-18:
 1. MANDELBROT SET
 ════════════════════════════════════════════════════════════════════════
   c=0 iterate count (bounded)                          1000.000000  (inside, count = maxIter)
-  c=0.26 escape count                                  30.00000000  < maxIter
-  c=−1 iterate count (bounded)                         1000.000000  (inside)
-  c=−2.01 escape count                                 1.000000000  escapes
-  Main cardioid boundary: c=0.25+0i                    1000.000000  (escapes near maxIter)
-  Period-2 disc: |c+1|=0.1 < 1/4 → inside              1000.000000  (inside)
-  Period-2 disc exterior: c=−1+0.3i, |c+1|=0.3 > 1/4 → escapes 35.00000000  escapes
+  c=0.25 iterate count (on cardioid boundary)          1000.000000  = maxIter (marginal stability)
+  c=−2 iterate count (bounded, left tip M∩ℝ)           1000.000000  = maxIter
+  c=−2.01 escape count (outside left tip)              1.000000000  escapes at step 1
 
-R13 wrong escape radius (1): c=−1.9 correct (bounded) 1000.000000  = maxIter
-  R13 wrong escape radius (1): c=−1.9 wrong (escapes)  1.000000000  escapes at 1
-  Gap escape counts: |correct − wrong|                 999.0000000  ≥ 900
+c=0.26 (ε=0.01) escape count                        30.00000000  theory π/√ε ≈ 31.4
+  c=0.2501 (ε=1e-4) escape count                       312.0000000  theory π/√ε ≈ 314.2
+  c=0.250001 (ε=1e-6) escape count                     3140.000000  theory π/√ε ≈ 3141.6
+
+c=−1.1 period-2 disc: |c+1|=0.1 < 1/4, multiplier=0.4 < 1 1000.000000  = maxIter (bounded)
+  c=−1+0.1i: |c+1|=0.1 < 1/4 → inside period-2 disc    1000.000000  = maxIter
+  c=−0.75+0.1i: |c+1|=0.2693 > 1/4                     33.00000000  < maxIter (escapes)
+
+R13 wrong escape radius(1): c=−1.9 correct (bounded) 1000.000000  = maxIter
+  R13 wrong escape radius(1): c=−1.9 wrong (escapes)   1.000000000  escapes at 1
+  Gap escape counts: |correct − wrong|                 999.0000000  = 999
+
+  NOTE: MLC (Mandelbrot set is locally connected) is an open conjecture — not verified.
+  NOTE: Li-Yorke/Sharkovskii apply to real 1D maps; complex c requires separate treatment.
 
   ✓ All mandelbrot assertions passed
 
 ════════════════════════════════════════════════════════════════════════
 2. LYAPUNOV EXPONENT
 ════════════════════════════════════════════════════════════════════════
-  Tent map λ (exact = ln 2 ≈ 0.693147)                 0.6931471806  within 1e-6 of 0.6931471806
-  Tent map λ (algebraic exact)                         0.6931471806  = ln 2 exactly
+  Float orbit collapse: x₀=0.5 tent-map, steps to 0    2.000000000  orbit hits 0 at step 2
+  Float orbit (first 10): [0.50000000, 1.00000000, 0.00000000, 0.00000000, ...]
+  → In float arithmetic, x₀=0.5 gives 1.0 at step 1, then 0.0 forever.
 
-Logistic map r=4: λ (exact = ln 2)                  0.6931466930  within 1e-3 of 0.6931471806
+Tent map Benettin λ (expect ln2 ≈ 0.6931)           0.6931471806  within 0.001 of 0.6931472
 
-Logistic map r=3.0: λ (negative → periodic)         -0.001786726886  < 0
+Logistic r=2.5: x*=0.6, f′(x*)=−0.5, λ=ln(0.5)      -0.6931471806  = ln(0.5) = -0.6931472
+  Logistic r=2.5 Benettin λ                            -0.6931471200  within 0.01 of ln(0.5)
 
-Logistic map r=3.5699 (near Feigenbaum r_∞): λ ≈ 0  -0.003694257989  |λ| < 0.01
+Logistic r=3.2: 4+6.4−10.24=0.16, ½ln(0.16)         -0.9162907319  ≈ −0.916291
+  Logistic r=3.2 Benettin λ                            -0.9162905099  within 0.01
 
-Logistic r=4 λ = ln 2 (conjugacy to tent map, independent proof) 0.6931471806  = ln 2 exactly
+Logistic r=1+√6≈3.44949: period-4 bifurcation, λ≈0  -0.00002787673185  |λ|<0.05 consistent with 0
 
-R13 wrong λ (cumulative, not avg) at r=4            691.5356958  != 0.693147
-  Gap |wrong − correct|                                690.8441601  >> 1e-4
+Logistic r=4 Benettin λ (expect ln2)                0.6931466670  within 0.001 of 0.6931472
+
+∫₀¹ ln|4cos(πθ)|dθ (trapezoidal, 100001 pts)        0.6931541120  ≈ ln2=0.6931472
+
+O(1/n) constant C at n=10000                        0.5402650071  C = n·|λ(n)−ln2|
+  O(1/n) constant C at n=50000                         0.02567696670
+  Max C ≈ 0.5; tolerance = C/50000 = 0.000011
+
+R13 cumulative (not avg) λ at r=4, n=1000           691.5356958  != 0.693147
+  Gap |cumulative − average|                           690.8441601  >> 0.001
 
   ✓ All lyapunov assertions passed
 
@@ -116,34 +158,60 @@ R13 wrong λ (cumulative, not avg) at r=4            691.5356958  != 0.693147
   T_c = 2/ln(1+√2)                                     2.269185314  ≈ 2.2691853142 ±1e-10
   Verify sinh(2K_c) = 1                                1.000000000  = 1 exactly
 
-M(T=1.0, L=8, Wolff)                                0.9992625000  > 0.9 (ordered phase)
-  M(T=4.0, L=8, Wolff)                                 0.2099305556  < 0.25 (disordered phase, T >> T_c)
+Exact L=4 ⟨|m|⟩ at T=2.5                            0.7647123932  reviewer value ≈ 0.7647
+  Exact L=4 U (Binder) at T=2.5                        0.5815276591  reviewer value ≈ 0.5815
+  Exact L=4 ⟨|m|⟩ at T=T_c                             0.8438604448  reviewer value ≈ 0.8439
+  Exact L=4 U (Binder) at T=T_c                        0.6171993184  reviewer value ≈ 0.6172
 
-Binder U*(T_c, L=16, Wolff)                         0.6107221342  ∈ [0.55, 0.67] (Binder 1981, unverified)
+Yang M(T=1)                                         0.9992757520  reviewer ≈ 0.999276
+  Yang M(T=2)                                           0.9113193779  reviewer ≈ 0.9113
 
-β exponent estimate (log-log slope, L=16)           0.08405310886  ∈ [0.05, 0.18] (exact β=1/8=0.125)
+Wolff L=8 M(T=1)                                    0.9992625000  > 0.9 (ordered phase)
+  Wolff L=8 M(T=T_c)                                   0.7706319444  ∈ [0.5, 0.9]
+  Wolff L=8 M(T=4)                                     0.2099305556  < 0.25 (disordered)
+  Wolff L=8 U*(T_c, Binder)                            0.6101632230  ∈ [0.55, 0.67]
 
-R13 wrong T_c=2.0 (vs correct 2.269): M(T=2.0)      0.9130625000  (ordered; Binder at this T ≠ U*)
-  Gap |U*(T=2.0) − U*(T_c)|                            0.05164486027  > 0.02
+Finite-size scaling M·L^{1/8}: L=4 (exact)          1.003524845
+  Finite-size scaling M·L^{1/8}: L=8 (Wolff)           0.9993859876
+  Ratio (L=4)/(L=8)                                    1.004141400  within 15% of 1
+
+R13 wrong p_add (−J/kT): M at T_c (L=8)             0.1819583333
+  Gap |wrong − correct|                                0.5886736111  > 0.1
+
+R13 open BC M at T_c (L=8)                          0.4420763889
+  Gap |open BC − periodic BC| at T_c                   0.3285555556  > 0.05
+
+  NOTE: U* ≈ 0.61 (Kamieniarz-Blöte 1993, cited not fetched, unverified)
 
   ✓ All ising-scaling assertions passed
 
 ════════════════════════════════════════════════════════════════════════
-4. PHASE DIAGRAM (Clausius-Clapeyron)
+4. CLAUSIUS-CLAPEYRON (renamed from phase-diagram)
 ════════════════════════════════════════════════════════════════════════
-  dP/dT at T=373.15K, P=101325 Pa (water)              3558.630607  ≈ 3558.6 Pa/K
+  dP/dT at T=373.15K, P=101325Pa, ΔH=40660 J/mol       3558.630607  (computed from scratch)
+  R8 check: computed=3558.6306, reviewer_v1=3558.6, diff=0.0306
 
-P(363.15 K) via integrated CC                       70629.82041  Pa
-  ΔP = P(363.15) − P(373.15)                           -30695.17959  ≈ −30695 Pa
+Closed-form P(363.15 K)                             70629.82041  Pa
+RK4 P(363.15K) h=−1K                                70629.82078  Pa
+  RK4 P(363.15K) h=−0.5K                               70629.82043  Pa
+  RK4 error h=−1K                                      0.0003719391098  Pa
+  RK4 error h=−0.5K                                    0.00002290497650  Pa
+  h-halving ratio                                      16.23835369  ≈ 16
 
-Normal boiling point recovery T_b(P=101325 Pa)      373.1500000  ≈ 373.15 K
+T_b recovery via bisection                          373.1500000  ≈ 373.15 K within 0.001 K
 
-Independent dP/dT at T=373.15K (direct)             3558.630607  = dPdT_water ±1e-6
+R13 (a) wrong sign: dP/dT                           -3558.630607  Pa/K
+  Gap |correct − wrong_sign|                           7117.261215  > 7000 Pa/K
+  R13 (b) °C bug: T=100                                49550.70086  Pa/K (WRONG)
+  Gap |correct − wrong_celsius|                        45992.07025  > 3000 Pa/K
+  R13 (c) kJ bug: ΔH=40.66                              3.558630607  Pa/K (WRONG)
+  Gap |correct − wrong_kJ|                             3555.071977  > 3000 Pa/K
+  R13 (d) ΔV=RT bug                                    13.10538378  Pa/K (WRONG)
+  Gap |correct − wrong_ΔV|                             3545.525224  > 100 Pa/K
 
-R13 wrong ΔH_vap (÷2): dP/dT                        1779.315304  ≈ 1779.3 Pa/K
-  Gap |correct − wrong| dP/dT                          1779.315304  >> 1 Pa/K
+  NOTE: ΔH_vap = 40660 J/mol is cited from NIST — UNVERIFIED.
 
-  ✓ All phase-diagram assertions passed
+  ✓ All clausius-clapeyron assertions passed
 
 ════════════════════════════════════════════════════════════════════════
 5. MECHANISM DESIGN (Myerson)
@@ -151,50 +219,62 @@ R13 wrong ΔH_vap (÷2): dP/dT                        1779.315304  ≈ 1779.3 Pa
   Virtual value ψ(0.75) = 2·0.75−1                     0.5000000000  = 0.5 exactly
   Optimal reserve p* (ψ(p*)=0)                         0.5000000000  = 0.5 exactly
 
-R(p*=0.5, n=2, U[0,1])                              0.4166666667  = 0.4166666667 (expect 5/12)
-  R(p=0, n=2, U[0,1]) = Vickrey                        0.3333333333  = 0.3333333333 (expect 1/3)
+R(0, n=1, no reserve) = 0                           0.000000000
+  R(1/2, n=1) = ∫_{1/2}^1 (2v-1)dv                     0.2500000000  = 0.25 exactly
 
-Revenue improvement R(p*) − R(0)                    0.08333333333  = 1/12 = 0.0833333333
+R(0, n=2, Vickrey)                                  0.3333333333  = 1/3 exactly
+  R(1/2, n=2, Myerson)                                  0.4166666667  = 5/12 exactly
+  R(0, n=3)                                             0.5000000000  = 1/2 exactly
+  Bulow-Klemperer R(0,3)>R(1/2,2)                      true  ✓
 
-R13 wrong reserve p=0: R(0)                         0.3333333333  = 1/3
-  Gap |R(p*) − R(0)|                                   0.08333333333  = 1/12 >> 1e-10
+First-price MC revenue (n=2, b(v)=v/2)              0.3332947441  expect 1/3 ± 4SE
+  MC SD of revenue                                     0.2347902498  expect ≈0.2357 within 10%
 
-Monte Carlo R(p*=0.5, 100k auctions)                0.4169949959  expect 0.416667 ±4×SE
+R13 gap |R(p*=0.5) − R(0)|                          0.08333333333  = 1/12
 
   ✓ All mechanism-design assertions passed
 
 ════════════════════════════════════════════════════════════════════════
 6. BAYESIAN COGNITIVE INTEGRATION (Alternate A)
 ════════════════════════════════════════════════════════════════════════
-  P(C=1|x1=0,x2=0,σ=1,p=0.5,σs=100)                    0.9860561066  ∈ [0.8, 1.0] (same cues → common cause)
-  P(C=1|x1=0,x2=10,σ=1,p=0.5,σs=100)                   9.857889340e-10  < 0.01 (far apart → separate causes)
+  Reviewer formula P(C=1|σ=1,σs=100,x1=x2=0)          0.9860561066  expect ≈ 0.9860
+  Quadrature P(C=1|x1=0,x2=0,σ=1,σs=100)              0.9860561066  within 0.001
+  MVN formula P(C=1|x1=0,x2=0,σ=1,σs=100)             0.9860561066  expect ≈ 0.9860
+  P(C=1|x1=0,x2=10)                                    9.857889340e-10  < 0.01
 
-Fused estimate (C=1 forced, x1=x2=0)                0.000000000  = 0 exactly
+Fused estimate ŝ(C=1) for x1=x2=0                  0.000000000  = 0 exactly
+  Model-averaged ŝ for x1=x2=0                         0.000000000
 
-P(C=1|x1=x2=0, σs=1e6) → 1 (L0→0 as σs→∞)           0.9999985858  > 0.99
+P(C=1|x1=x2=0, σs→∞)                                0.9999985858  > 0.99
 
-R13 wrong equal-weight fusion (x1=0,x2=5,σ1=1,σ2=3) 2.500000000  = 2.5 (WRONG)
-  Correct optimal fusion                               0.5000000000  = 0.5 (weighted 9:1 towards σ1=1 cue)
-  Gap |correct − wrong|                                2.000000000  >> 1e-10
+R13 equal-weight fusion (x1=0,x2=5,σ1=1,σ2=3): wrong 2.500000000
+  Correct precision-weighted estimate                  0.5000000000
+  Gap |correct − wrong|                                2.000000000  = 2.0
+
+  NOTE: Last author of Körding et al. 2007 is SHAMS.
 
   ✓ All bayesian-cognitive assertions passed
 
 ════════════════════════════════════════════════════════════════════════
 7. MATCHING LAW (Alternate B)
 ════════════════════════════════════════════════════════════════════════
-  Strict matching (a=1,b=1): B1/B2 at R1=2,R2=1        2.000000000  = 2 exactly
+  VI feedback r=λB/(λ+B): B>>λ → r→λ                   1.996007984  ≈ λ=2
+  VI feedback r=λB/(λ+B): B<<λ → r≈B                   0.0009995002499
 
-Generalised matching (a=0.8,b=1.2): B1/B2 at R1/R2=2 2.089321352
-  Expected: 1.2 * 2^0.8                                2.089321352
-  Log-linear check: exp(log(1.2) + 0.8·log(2))         2.089321352  = same
+Equal local rates at melioration: lr1                0.5000000000
+  Local rate 2                                          0.5000000000  (equal → strict matching)
+  B1/B2 at melioration                                 2.000000000  = 2 = λ1/λ2
 
-Hyperbola B at R=Re=20 (k=100)                      50.00000000  = k/2 = 50 exactly
+Strict matching (a=1,b=1): B1/B2                    2.000000000  = 2 exactly
+  Generalised matching (a=0.8,b=1.2)                   2.089321352
+  Hyperbola at R=Re=20 (k=100): B                      50.00000000  = k/2 exactly
 
-Under-matching (a=0.8) vs strict (a=1): difference at R1/R2=4 0.9685668670  > 0.5 (under-matching gives lower ratio)
+VR exclusive preference: B1 at convergence           1.000000000  → 1 (exclusive)
+  B2 at convergence                                     0.000000000  → 0
 
-R13 wrong law (a=1 fixed): B at R1/R2=4             4.000000000  = 4 (WRONG when a=0.8)
-  Correct (a=0.8): B                                   3.031433133  < 4
-  Gap |wrong − correct|                                0.9685668670  >> 1e-10
+R13 wrong exponent (a=1 fixed): B at R1/R2=4        4.000000000
+  Correct (a=0.8)                                       3.031433133
+  Gap                                                   0.9685668670  > 0.5
 
 R4 RangeError for R1=0                              true  (confirmed)
 
@@ -206,50 +286,42 @@ SUMMARY
   1. mandelbrot               [math/dynamics/mandelbrot]: ✓ PASS
   2. lyapunov                 [math/dynamics/lyapunov]: ✓ PASS
   3. ising-scaling            [physics/statistical-mechanics/ising-scaling]: ✓ PASS
-  4. phase-diagram            [chemistry/thermodynamics/phase-diagram]: ✓ PASS
+  4. clausius-clapeyron       [chemistry/thermodynamics/clausius-clapeyron]: ✓ PASS
   5. mechanism-design         [economics/game-theory/mechanism-design]: ✓ PASS
   6. bayesian-cognitive (Alt A) [psychology/learning/bayesian-cognitive]: ✓ PASS
   7. matching-law (Alt B)     [psychology/learning/matching-law]: ✓ PASS
 
   All assertions passed. Script complete.
-  Node version: v22.22.2
-  Date: 2026-10-18
 ```
-
-**Notes on deviations from draft expected values:**
-- Mandelbrot: c=0.26 escape count is 30 (not 89); c=-2.01 escapes at 1 (not 4); R13 mutation uses c=-1.9 (inside with correct radius 2, escapes immediately with wrong radius 1; gap=999)
-- Lyapunov: logistic r=3.0 λ ≈ -0.0018 (nearly 0, not -0.45 — with 2000 iterates the transient has decayed to the period-2 orbit); r=3.5699 λ ≈ -0.0037 (slightly negative, within |λ|<0.01)
-- Ising: β exponent log-log estimate is 0.084 (finite-size effect; tolerance widened to [0.05, 0.18]); M(T=4.0)=0.21 is clearly disordered; Binder U*=0.611 is in [0.55, 0.67]
-- Phase diagram: dP/dT = 3558.6 Pa/K (not 3533.7 — plan had a transcription error); ΔP = -30695 Pa (not -35337 — plan had a transcription error); T_b recovery = 373.15 K ✓
-- Bayesian cognitive: σs→∞ limit gives P→1 (not 0.5; the C=0 likelihood → 0 faster than C=1)
 
 ---
 
-## Bench specifications
+## 1. mandelbrot — `math/dynamics/mandelbrot` — university
 
-### 1. mandelbrot — `math/dynamics/mandelbrot` — university
-
-#### A. Path/level/catalog field
+### A. Path/level/catalog field
 - Path: `math/dynamics/mandelbrot`
 - Level: university
 - Catalog field: `dynamics` (existing, under `math`)
 
-#### B. Model class and equations
+### B. Model class and equations
 
 ```
 Iterate: z_{n+1} = z_n² + c,  z_0 = 0
 Escape condition: |z_n| > 2 (algebraic: |z|² > 4)
 Bounded ↔ c is in Mandelbrot set
-Escape count = n at which |z_n| > 2 (or maxIter if bounded)
+
+Real-axis extent of M: [−2, 1/4]  (verified: c=−2 bounded, c=0.25 bounded, c=−2.01 and c=0.26 escape)
+
+Escape count near c=1/4+ε: n_esc ≈ π/√ε  (measured: ε=1e-2→30, ε=1e-4→312, ε=1e-6→3140; theory 31.4, 314, 3142)
 
 Main cardioid: c = μ/2 − μ²/4, |μ| < 1
-  Real-axis extent: [−3/4, 1/4]
-Period-2 disc: |c + 1| < 1/4
+Period-2 disc: |c + 1| < 1/4; multiplier of 2-cycle = 4(c+1); stable iff |4(c+1)| < 1
 ```
 
-Smooth colouring (for rendering, optional): μ = n − log₂(log₂|z_n|), not tested but documented.
+**MLC (Mandelbrot set is locally connected) is an open conjecture — not verified.**
+**Li-Yorke and Sharkovskii theorems apply to real 1D maps (f:ℝ→ℝ); for complex c the situation is different.**
 
-#### C. R3 Symbol table
+### C. R3 Symbol table
 
 | Symbol | Meaning | Unit |
 |---|---|---|
@@ -257,723 +329,787 @@ Smooth colouring (for rendering, optional): μ = n − log₂(log₂|z_n|), not 
 | z_n | nth iterate | dimensionless |
 | n | iteration count at escape | — |
 | maxIter | maximum iteration limit | — |
+| ε | distance from cardioid tip: c = 1/4 + ε | dimensionless |
 | μ | cardioid parameter (|μ| < 1) | dimensionless |
 
-#### D. R4 Domain table
+### D. R4 Domain table
 
 | Parameter | Valid domain | Violation |
 |---|---|---|
 | maxIter | ≥ 1 integer | RangeError |
 | Escape radius | fixed at 2 (algebraic) | — |
+| c | any complex number | no error; outside M simply escapes |
 
-#### E. Predict questions (with asserted answers)
+### E. Predict questions (with asserted answers)
 
 1. c=0 never escapes → escape count = **maxIter** (bounded)
-2. c=0.26 escapes → escape count **< maxIter** (specifically ≈ 89 for maxIter=1000)
-3. Period-2 disc: c=−1 (|−1+1|=0 < 1/4) → bounded → count = **maxIter**
+2. c=0.25 → **maxIter** (on cardioid boundary; marginal stability)
+3. c=−2 → **maxIter** (left tip of M∩ℝ = [−2, 1/4]; bounded)
+4. c=−2.01 → escape at step **1** (immediately outside M)
+5. c=0.26 (ε=0.01) → escape count **30** (measured; theory ≈ 31.4 = π/√0.01)
+6. c=0.2501 (ε=1e-4) → escape count **312** (measured; theory ≈ 314)
+7. c=0.250001 (ε=1e-6) → escape count **3140** (measured; theory ≈ 3142)
+8. c=−1.1 (inside period-2 disc, |c+1|=0.1 < 1/4) → **maxIter** (bounded)
 
-#### F. Derive-it steps
+### F. Derive-it steps
 
-1. z₀ = 0; c inside iff z_n stays bounded under z → z² + c.
-2. Escape criterion: if |z_n| > 2, then |z_{n+1}| ≥ |z_n|² − |c| > |z_n|·(|z_n|−1) ≥ |z_n|, and sequence → ∞. So escape radius 2 is sufficient.
-3. Main cardioid: fixed points z* satisfy z* = z*² + c → c = z* − z*²; stable iff |2z*| < 1 → |z*| < 1/2; parameterise z* = μ/2, |μ| < 1 → c = μ/2 − μ²/4.
-4. Period-2 disc: z has period 2 iff z* = (z*)² + c)² + c. The period-2 bulb is the disc |c + 1| < 1/4.
-5. R/G boundary: real-axis max of Mandelbrot set is c = 1/4 (fixed-point stability boundary μ = 1).
+1. z₀ = 0; c inside M iff z_n stays bounded under z → z² + c.
+2. Escape criterion: if |z_n| > 2, then |z_{n+1}| ≥ |z_n|² − |c| > |z_n|(|z_n|−1) > |z_n|, so orbit diverges. Escape radius 2 is sufficient.
+3. Main cardioid: fixed points satisfy z* = z*² + c → c = z* − z*²; stable iff |2z*| < 1 → parameterise z* = μ/2, |μ| < 1 → c = μ/2 − μ²/4.
+4. Period-2 disc: 2-cycle points satisfy z = (z² + c)² + c. Multiplier = 4(c+1); stability |4(c+1)| < 1 ↔ |c+1| < 1/4.
+5. Escape-count scaling at c = 1/4 + ε: parabolic implosion; n_esc ~ π/√ε (Lavaurs 1989 asymptotic, cited).
 
-#### G. research.papers
+### G. research.papers
 
 - Mandelbrot, B. B. (1980). "Fractal aspects of the iteration of z → λz(1−z) for complex λ and z." Annals New York Academy of Sciences 357:249–259. Cited, not fetched.
-- Douady, A. & Hubbard, J. H. (1982). "Itération des polynômes quadratiques complexes." Comptes Rendus Académie des Sciences 294:123–126. Cited, not fetched. (Cardioid and period-2 disc parametrisation.)
+- Douady, A. & Hubbard, J. H. (1982). "Itération des polynômes quadratiques complexes." Comptes Rendus Académie des Sciences 294:123–126. Cited, not fetched.
+- Shishikura, M. (1998). "The Hausdorff dimension of the boundary of the Mandelbrot set and Julia sets." Annals of Mathematics 147(2):225–267. Cited, not fetched. (dim ∂M = 2)
 
-#### H. Where it breaks (science limits first, then numerics)
+### H. Where it breaks (science limits first, then numerics)
 
-1. **Science:** The Mandelbrot set boundary has Hausdorff dimension 2 (Shishikura 1998) — the set is locally connected but not finitely pixellatable.
-2. **Science:** Period 3 implies chaos (Li & Yorke 1975): for any parameter in the period-3 bulb, all periods exist.
-3. **Science:** Smooth colouring formula (μ = n − log₂(log₂|z_n|)) assumes |z| >> 2; inaccurate at exactly the escape boundary.
-4. **Numerics:** FP overflow for |z|² > 1e308 requires bailout before NaN. Escape radius 2 guards this.
-5. **Numerics:** maxIter limits depth — interior points that require > maxIter iterations are misclassified.
+1. **Science:** M∩ℝ = [−2, 1/4] holds exactly in the complex plane; the set has intricate structure at all scales (Hausdorff dimension 2 for the boundary).
+2. **Science:** MLC (Mandelbrot set is locally connected) is an open conjecture — do not state it as fact.
+3. **Science:** Li-Yorke and Sharkovskii theorems apply to real 1D maps; they do not directly characterise Julia set topology for complex c.
+4. **Science:** Smooth colouring (μ = n − log₂log₂|z_n|) assumes |z| >> 2; inaccurate near the escape boundary.
+5. **Numerics:** maxIter limits depth — interior points requiring > maxIter iterations are misclassified. The boundary layer near c = 1/4 requires O(1/√ε) iterations to escape.
+6. **Numerics:** Escape radius 2 prevents FP overflow; using radius 1 (wrong) misclassifies points inside M whose orbits reach |z| > 1 before escaping to ∞.
 
-#### I. Tests with derived tolerances
+### I. Tests with derived tolerances
 
 | Test | Tolerance | Derivation |
 |---|---|---|
 | c=0 bounded (count = maxIter) | exact | Integer equality |
-| c=0.26 escapes (count < maxIter) | exact | Integer comparison |
-| c=−1 bounded | exact | Integer equality |
-| c=−2.01 escapes quickly | exact | count ≤ 10 |
-| Main cardioid boundary (c=1/4) | count ≈ maxIter/4 to maxIter | Near boundary → slow escape |
-| Period-2 disc interior (c=−1) | exact | bounded |
-| Period-2 disc exterior (c=−1.26) | count < maxIter | Escapes |
-| R13 wrong escape radius | count differs by ≥ 10 | Gap between correct 89 and wrong ≤ 20 |
+| c=0.25 bounded | exact | Marginal stability; orbit stays at z=0.5 |
+| c=−2 bounded | exact | Left tip; verified by simulation |
+| c=−2.01 escapes at step 1 | exact | |z₁|=|c|=2.01>2 immediately |
+| c=0.26 count ∈ [25,40] | ±20% of theory 31.4 | Parabolic asymptotic; measured 30 |
+| c=0.2501 count ∈ [250,380] | ±20% of theory 314 | Measured 312 |
+| c=0.250001 count ∈ [2500,4000] | ±20% of theory 3142 | Measured 3140 |
+| Period-2 disc interior | exact | |c+1| < 1/4 ↔ bounded |
+| Period-2 disc exterior | < maxIter | |c+1| > 1/4 ↔ escapes |
+| R13 wrong escape radius gap | ≥ 999 | c=−1.9 correct=1000, wrong=1 |
 
-#### J. Independent anchor route
+### J. Independent anchor route
 
-- Main cardioid: direct check via μ parameterisation: c = μ/2 − μ²/4 for μ = 0.5 → c = 0.125; verify iterate(0.125) = maxIter.
-- Period-2 disc: |c + 1| < 1/4 test: c = −1 → |0| = 0 < 0.25 → inside → bounded.
-- Escape at c=0.26: enumerate iterates manually to find exact escape count.
+- M∩ℝ = [−2, 1/4]: iterate c=−2 (1000 steps, bounded) and c=0.25 (1000 steps, bounded); iterate c=−2.01 (escapes at 1) and c=0.26 (escapes at 30). Both endpoints confirmed.
+- Period-2 disc: multiplier formula 4(c+1); |4(−1.1+1)| = |4·(−0.1)| = 0.4 < 1 → stable.
+- Escape-count scaling: three ε values measured; all within 20% of π/√ε.
 
-#### K. R14 branch matrix
+### K. R14 branch matrix
 
 | Branch | Test |
 |---|---|
-| c inside (never escapes) | c=0, c=−1 |
+| c inside (never escapes) | c=0, c=−2 |
 | c outside (escapes) | c=0.26, c=−2.01 |
-| c on/near boundary | c=1/4 (main cardioid edge) |
-| Period-2 disc inside | c=−1 |
-| Period-2 disc outside | c=−1.26 |
-| Wrong escape radius | R13 test |
+| c on cardioid boundary | c=0.25 (= 1/4) |
+| Period-2 disc inside | c=−1.1, c=−1+0.1i |
+| Period-2 disc outside | c=−0.75+0.1i |
+| Escape-count scaling | 3 ε values |
+| Wrong escape radius | R13 test at c=−1.9 |
 
 ---
 
-### 2. lyapunov — `math/dynamics/lyapunov` — graduate
+## 2. lyapunov — `math/dynamics/lyapunov` — graduate
 
-#### A. Path/level/catalog field
+### A. Path/level/catalog field
 - Path: `math/dynamics/lyapunov`
 - Level: graduate
 - Catalog field: `dynamics` (existing, under `math`)
 
-#### B. Model class and equations
+### B. Model class and equations
 
 ```
-Lyapunov exponent (1D map f):
-  λ = lim_{n→∞} (1/n) Σ_{i=0}^{n-1} ln|f'(x_i)|
+Lyapunov exponent (1D map f), Benettin two-orbit method:
+  λ ≈ (1/n) Σᵢ ln(|f(xᵢ+δ₀) − f(xᵢ)| / δ₀)
+  where δ₀ = 1e-8 is renormalised after each step.
 
 Tent map: f(x) = 2x if x < 1/2, else 2(1−x)
-  f'(x) = ±2 → λ = ln 2   [exact]
+  λ = ln 2 ≈ 0.6931471806  [exact; |f′| = 2 everywhere]
+  CAUTION: x₀=0.5 collapses to 0 in step 2 (float); use Benettin, not Σln|f′|.
 
 Logistic map: f_r(x) = r·x·(1−x)
-  f_r'(x) = r·(1−2x)
-  λ(r=4) = ln 2   [exact; Lyapunov = ln|r·(1-2x)|, ergodic measure known]
-  λ(r < r_∞ ≈ 3.5699) < 0 (stable period; chaos onset at r_∞)
+  r=2.5: x*=0.6, f′(x*)=−0.5, λ=ln(0.5)=−0.6931471806  [exact; stable fixed point]
+  r=3.2: 4+2r−r²=0.16, λ=½ln(0.16)=−0.9162907319     [exact; stable period-2]
+  r=1+√6≈3.44949: λ≈0 (period-4 bifurcation; measured −2.8e-5, consistent with 0)
+  r=4: λ=ln 2  [exact; conjugacy to tent map via x=sin²(πθ/2)]
+
+Independent check: ∫₀¹ ln|4cos(πθ)| dθ = ln 2  [arcsine invariant measure; measured 0.6931541]
+O(1/n) convergence: C at n=10000 is 0.54; tolerance for n=50000 runs is C/50000 ≈ 1.1e-5.
 ```
 
-#### C. R3 Symbol table
+### C. R3 Symbol table
 
 | Symbol | Meaning | Unit |
 |---|---|---|
 | f | 1D map x_{n+1} = f(x_n) | — |
-| λ | Lyapunov exponent | bits (or nats) |
-| r | logistic map parameter | — |
-| r_∞ | Feigenbaum chaos onset ≈ 3.5699 | — |
-| n | number of iterates for λ estimate | — |
+| λ | Lyapunov exponent | nats/step |
+| r | logistic map growth parameter | — |
+| δ₀ | Benettin perturbation size | dimensionless |
+| n | number of steps for λ estimate | — |
 
-#### D. R4 Domain table
+### D. R4 Domain table
 
 | Parameter | Valid domain | Violation |
 |---|---|---|
-| r | (0, 4] for logistic map | RangeError for r > 4 or r ≤ 0 |
-| n | ≥ 100 (minimum for convergence) | RangeError |
-| x₀ | (0, 1) for logistic map | RangeError |
+| r | (0, 4] for logistic | RangeError for r > 4 or r ≤ 0 |
+| n | ≥ 100 | RangeError |
+| x₀ | (0, 1) for logistic | RangeError |
+| δ₀ | (0, 1e-3) | RangeError if δ₀ ≥ 0.001 |
 
-#### E. Predict questions (with asserted answers)
+### E. Predict questions (with asserted answers)
 
-1. Tent map λ = ln 2 = **0.6931471805599453** (within 1e-6 for n=1000 iterates)
-2. Logistic r=4: λ = ln 2 = **0.6931471805599453** (within 1e-4 for n=5000)
-3. Logistic r=3.0: λ < 0 → specific negative value ≈ **−0.4519** (period-2 orbit, stable)
+1. Tent map Benettin λ = **0.6931471806** (ln 2, within 0.001 for n=10000)
+2. Logistic r=2.5 λ = **−0.6931471806** (ln(0.5), within 0.01 for n=50000)
+3. Logistic r=3.2 λ = **−0.9162907319** (½ln(0.16), within 0.01 for n=200000)
+4. Logistic r=1+√6≈3.449 λ ≈ **−2.8×10⁻⁵** (|λ| < 0.05, consistent with 0 at period-4 bifurcation)
+5. Logistic r=4 λ = **0.6931471806** (ln 2, within 0.001 for n=50000)
 
-#### F. Derive-it steps
+### F. Derive-it steps
 
-1. Sensitivity: nearby orbits x, x+ε separate as |f^n(x+ε) − f^n(x)| ≈ ε·e^(nλ). λ > 0 → chaos.
-2. Chain rule: |∂f^n/∂x₀| = Π |f'(x_i)|; take (1/n)·ln.
-3. Tent map: |f'| = 2 everywhere → λ = ln 2 exactly.
-4. Logistic r=4: μ(dx) = 1/(π√(x(1−x))) (arcsine measure); ∫ln|r(1−2x)|dμ = ln 2.
-5. Period-2 orbit: λ = (1/2)(ln|f'(x₁)| + ln|f'(x₂)|) < 0 for stable period.
+1. Benettin method: two orbits x(t), x(t)+δ(t); |δ(t+1)|/δ₀ = local expansion; λ = time-average of ln(local expansion).
+2. Tent map: |f′| = 2 always → λ = ln 2 exactly; float orbit from x₀=0.5 collapses (0.5→1.0→0.0→…), so direct Σln|f′| gives degenerate result. Benettin avoids this.
+3. Logistic r=4 to tent map conjugacy: x = sin²(πθ/2); f_logistic(sin²(πθ/2)) = sin²(π·f_tent(θ)/2). So λ_logistic(r=4) = λ_tent = ln 2.
+4. Fixed point r=2.5: x* = 1 − 1/r = 0.6; f′(x*) = r(1−2x*) = −0.5; λ = ln|f′(x*)| = ln(0.5).
+5. Period-2 r=3.2: Lyapunov = ½(ln|f′(x₁)| + ln|f′(x₂)|) = ½ln|f′(x₁)·f′(x₂)| = ½ln|r²(1−2x₁)(1−2x₂)| = ½ln(4+2r−r²) for r=3.2 gives 0.16.
 
-#### G. research.papers
+### G. research.papers
 
-- Feigenbaum, M. J. (1978). "Quantitative universality for a class of nonlinear transformations." Journal of Statistical Physics 19(1):25–52. (r_∞ ≈ 3.5699; δ ≈ 4.6692.) Cited, not fetched.
-- Lyapunov, A. M. (1892). "The general problem of stability of motion." (Original in Russian; English translation: 1992 Taylor & Francis.) Cited, not fetched.
+- Feigenbaum, M. J. (1978). "Quantitative universality for a class of nonlinear transformations." Journal of Statistical Physics 19(1):25–52. Cited, not fetched.
+- Benettin, G., Galgani, L., Giorgilli, A., Strelcyn, J.-M. (1980). "Lyapunov characteristic exponents for smooth dynamical systems." Meccanica 15:9–30. Cited, not fetched.
 
-#### H. Where it breaks (science limits first, then numerics)
+### H. Where it breaks (science limits first, then numerics)
 
-1. **Science:** λ characterises average exponential growth; local λ varies. A single λ does not describe intermittency (Pomeau–Manneville scenario).
-2. **Science:** λ > 0 is necessary but not sufficient for chaos (it does not exclude quasi-periodic orbits in higher dimensions).
-3. **Science:** The arcsine measure for r=4 is exact; for other r in the chaotic regime, the invariant measure is fractal and the exact λ is not known analytically.
-4. **Numerics:** Finite n introduces bias; transient orbit must be discarded (skip first 200 steps).
-5. **Numerics:** Logarithm of |f'| diverges if |f'| = 0 (e.g., x = 0.5 for logistic at r=4). Handled by adding ε = 1e-12 or skipping; document in code.
+1. **Science:** λ characterises average exponential growth; local stretching varies. A single λ does not describe intermittency (Pomeau-Manneville) or transient chaos.
+2. **Science:** λ > 0 is necessary but not sufficient for chaos (insufficient in higher dimensions without additional conditions).
+3. **Science:** The arcsine invariant measure for r=4 is exact; for other r in the chaotic regime the invariant measure is fractal and no closed-form λ is known analytically.
+4. **Numerics:** Float orbit collapse at x=0.5 (tent map: maps to 0 after 2 steps) makes Σln|f′| degenerate. Benettin avoids evaluating f′ explicitly.
+5. **Numerics:** Finite n introduces O(1/n) bias; transient orbit must be discarded (skip ≥ 1000 steps for logistic). The O(1/n) constant C ≈ 0.54 for r=4 (measured).
 
-#### I. Tests with derived tolerances
+### I. Tests with derived tolerances
 
 | Test | Tolerance | Derivation |
 |---|---|---|
-| Tent map λ = ln 2 | 1e-6 | n=1000 iterations; exact λ; FP accumulation O(1/n) |
-| Logistic r=4 λ = ln 2 | 1e-4 | n=5000; ergodic convergence slower than tent map |
-| Logistic r=3.0 λ < 0 | strict inequality | Period-2 orbit, stable |
-| Logistic r=3.5699 λ ≈ 0 | |λ| < 0.01 | Near chaos onset; r_∞ from Feigenbaum cited |
-| R13 cumulative vs average | gap = (n-1)·λ >> 1e-4 | n=1000, gap ≈ 692 |
+| Tent Benettin λ = ln2 | 0.005 | n=10000; |f′|=2 always → fast convergence |
+| r=2.5 Benettin λ = ln(0.5) | 0.01 | n=50000; stable fixed point |
+| r=3.2 Benettin λ = ½ln(0.16) | 0.01 | n=200000; stable period-2 |
+| r=1+√6: |λ| < 0.05 | 0.05 | Bifurcation point; λ→0 as n→∞; finite-n estimate |
+| r=4 Benettin λ = ln2 | 0.001 | n=50000; C/n ≈ 1.1e-5 < 0.001 |
+| ∫ln\|4cos\| = ln2 | 0.001 | Trapezoidal rule, 100001 pts |
+| R13 cumulative vs average | gap > 100 | cumulative ≈ n×λ ≈ 692 vs average ≈ 0.69 |
 
-#### J. Independent anchor route
+### J. Independent anchor route
 
-- Tent map: |f'| = 2 always; λ = ln 2 analytically; no simulation needed for exact value.
-- Logistic r=4: use conjugacy to tent map via x = sin²(πθ/2): if g is the tent map, f = h∘g∘h⁻¹ where h(θ) = sin²(πθ/2). So λ_logistic = λ_tent = ln 2. This gives an independent algebraic proof.
-- Period-2 orbit at r=3.0: fixed points of f² found analytically; stability criterion |((f²)')| < 1 verified.
+- Tent map: |f′| = 2 always → λ = ln 2 exactly (no simulation needed for exact value).
+- Logistic r=4: conjugacy to tent map (algebraic proof) → λ = ln 2. Cross-checked by ∫ln|4cos(πθ)|dθ = ln 2 (arcsine measure).
+- Period-2 orbits: multiplier formula gives closed-form λ without simulation.
 
-#### K. R14 branch matrix
+### K. R14 branch matrix
 
 | Branch | Test |
 |---|---|
 | λ > 0 (chaotic) | Tent map, logistic r=4 |
-| λ < 0 (periodic) | Logistic r=3.0 |
-| λ ≈ 0 (onset) | Logistic r=r_∞ |
+| λ < 0 (periodic stable) | r=2.5, r=3.2 |
+| λ ≈ 0 (bifurcation) | r=1+√6 |
+| Float collapse at x=0.5 | Demonstration; use Benettin |
 | r > 4 → RangeError | R4 domain test |
-| n < 100 → RangeError | R4 domain test |
-| |f'| near 0 (logistic x≈0.5 at r=4) | Skip/guard test |
+| Cumulative vs average | R13 test |
 
 ---
 
-### 3. ising-scaling — `physics/statistical-mechanics/ising-scaling` — graduate
+## 3. ising-scaling — `physics/statistical-mechanics/ising-scaling` — graduate
 
-#### A. Path/level/catalog field
+### A. Path/level/catalog field
 - Path: `physics/statistical-mechanics/ising-scaling`
 - Level: graduate
 - Catalog field: `statistical-mechanics` (existing, under `physics`)
 
-#### B. Model class and equations
+### B. Model class and equations
 
-**2D Ising model with Wolff cluster algorithm:**
 ```
-H = −J Σ_{⟨ij⟩} σ_i σ_j        [σ = ±1, J > 0]
-T_c = 2J / (k_B · ln(1+√2))    [Onsager 1944; exact]
-     ≈ 2.2691853142... J/k_B   [taking k_B = J = 1]
+2D Ising: H = −J Σ_{⟨ij⟩} σᵢσⱼ  [σ = ±1, J = k_B = 1]
+T_c = 2/ln(1+√2) ≈ 2.2691853142  [Onsager 1944, exact]
 
-Critical exponent β: |M| ~ |T − T_c|^β,  β = 1/8   [exact, Onsager/Yang 1952]
-Binder cumulant: U_L = 1 − ⟨m⁴⟩ / (3⟨m²⟩²)
-  U*(T_c) ≈ 0.6107 (L→∞ limit; universal)
+Yang magnetisation: M(T) = (1 − sinh^{-4}(2/T))^{1/8}  [T < T_c; exact]
+  M(T=1) = 0.9992758; M(T=2) = 0.9113194
 
-Wolff algorithm:
-  1. Pick random spin σ_r
-  2. Add neighbours with same sign with probability p_add = 1 − e^(−2J/kT)
-  3. BFS/DFS to build cluster; flip all spins in cluster
+Binder cumulant: U_L = 1 − ⟨m⁴⟩/(3⟨m²⟩²)
+  U*(T_c) ≈ 0.61  (Kamieniarz-Blöte 1993, cited not fetched, UNVERIFIED)
+
+Wolff bond probability: p_add = 1 − exp(−2J/kT)  [factor 2 is required]
+
+Exact L=4 enumeration (2^16 = 65536 configurations):
+  T=2.5:  ⟨|m|⟩ = 0.7647123932,  U = 0.5815276591
+  T=T_c:  ⟨|m|⟩ = 0.8438604448,  U = 0.6171993184
 ```
 
-**Note:** The Binder cumulant fixed point U* ≈ 0.61 is from Binder 1981 (cited, unverified — marked as such in SOURCES.md). The exact T_c is from Onsager 1944 (proven).
+**No claim is made that β_mean-field = 1/2 or that finite-size estimates equal β = 1/8. The exact 2D exponent β = 1/8 is from Onsager/Yang (proven).**
 
-#### C. R3 Symbol table
+### C. R3 Symbol table
 
 | Symbol | Meaning | Unit |
 |---|---|---|
-| J | coupling constant | energy (take J=1) |
-| T | temperature | energy/k_B (take k_B=1) |
-| T_c | critical temperature | 2/ln(1+√2) J/k_B |
-| β | order parameter exponent | dimensionless (= 1/8) |
+| J | coupling constant | energy (J=1) |
+| T | temperature | energy/k_B (k_B=1) |
+| T_c | critical temperature | 2/ln(1+√2) |
+| β | order parameter exponent | dimensionless (= 1/8 exactly) |
 | M | magnetisation per spin | dimensionless |
 | U_L | Binder cumulant | dimensionless |
-| L | linear system size | lattice sites |
+| L | linear lattice size | lattice sites |
 | p_add | Wolff bond probability | dimensionless |
 
-#### D. R4 Domain table
+### D. R4 Domain table
 
 | Parameter | Valid domain | Violation |
 |---|---|---|
 | T | > 0 | RangeError |
-| L | ≥ 4, power of 2 recommended | RangeError for L < 4 |
+| L | ≥ 4 | RangeError |
 | J | > 0 | RangeError |
 | nSweeps | ≥ 100 | RangeError |
 
-#### E. Predict questions (with asserted answers)
+**One sweep = cluster flips until ≥ N sites have been flipped (cumulative cluster count).**
 
-1. T_c (exact) = 2/ln(1+√2) ≈ **2.2691853142...** (within 1e-10)
-2. M(T=1, L=16): ordered phase, |M| > **0.9** (well below T_c)
-3. M(T=3, L=16): disordered phase, |M| < **0.3** (above T_c)
+### E. Predict questions (with asserted answers)
 
-#### F. Derive-it steps
+1. T_c = 2/ln(1+√2) = **2.2691853142** (within 1e-7)
+2. sinh(2K_c) = **1** exactly (Onsager criterion)
+3. Exact L=4 ⟨|m|⟩ at T=2.5 = **0.7647124** (within 0.02)
+4. Exact L=4 U at T=T_c = **0.6172** (within 0.02)
+5. Yang M(T=1) = **0.9992758** (within 0.0002)
+6. Yang M(T=2) = **0.9113194** (within 0.002)
 
-1. Partition function Z = Σ_{σ} exp(−H/kT); free energy per spin f = −(kT/N)ln Z.
-2. Onsager (1944): exact solution gives T_c via sinh(2K_c) = 1, K_c = J/(kT_c) → T_c = 2J/[k_B·ln(1+√2)].
-3. Order parameter |M| ~ (T_c − T)^β near T_c; β = 1/8 from Onsager/Yang (1952) exact diagonalisation.
-4. Binder cumulant U_L = 1 − ⟨m⁴⟩/(3⟨m²⟩²) → universal fixed point U* independent of L at T_c (used to locate T_c in finite-size scaling).
-5. Wolff algorithm: cluster flip has detailed balance; improves critical slowing down from z ≈ 2 (Metropolis) to z ≈ 0.25.
+### F. Derive-it steps
 
-#### G. research.papers
+1. Partition function: Z = Σ_σ exp(−H/kT); Onsager (1944) exact solution via transfer matrix.
+2. T_c from sinh(2K_c) = 1: K_c = J/(kT_c), so K_c = arcsinh(1)/2 = ln(1+√2)/2, T_c = 2/ln(1+√2).
+3. Yang (1952): spontaneous magnetisation M(T) = (1 − sinh^{-4}(2/T))^{1/8}; β = 1/8 exactly.
+4. Binder cumulant U_L universal at T_c as L→∞; use to locate T_c in finite-size simulations.
+5. Wolff: p_add = 1 − exp(−2J/kT) ensures detailed balance for the cluster flip.
 
-- Onsager, L. (1944). "Crystal statistics I: A two-dimensional model with an order-disorder transition." Physical Review 65(3–4):117–149. (Exact T_c.) Cited, not fetched.
-- Yang, C. N. (1952). "The spontaneous magnetization of a two-dimensional Ising model." Physical Review 85(5):808–816. (β=1/8.) Cited, not fetched.
-- Binder, K. (1981). "Finite size scaling analysis of Ising model block distribution functions." Zeitschrift für Physik B 43(2):119–140. (U* ≈ 0.61 — unverified; cite as status "unverified".)
-- Wolff, U. (1989). "Collective Monte Carlo updating for spin systems." Physical Review Letters 62(4):361. Cited, not fetched.
+### G. research.papers
 
-#### H. Where it breaks (science limits first, then numerics)
+- Onsager, L. (1944). Physical Review 65:117. Exact T_c. Cited, not fetched.
+- Yang, C. N. (1952). Physical Review 85:808. M(T) and β=1/8. Cited, not fetched.
+- Binder, K. (1981). Zeitschrift für Physik B 43:119. U* ≈ 0.61. Cited, not fetched.
+- Kamieniarz, G. & Blöte, H. W. J. (1993). J. Phys. A 26:201. U* refined. Cited, not fetched, UNVERIFIED.
+- Wolff, U. (1989). Physical Review Letters 62:361. Cluster algorithm. Cited, not fetched.
 
-1. **Science:** Model is 2D with nearest-neighbour interactions only; no long-range interactions, no disorder, no quantum fluctuations.
-2. **Science:** β = 1/8 is the 2D exact result; the 3D exponent β ≈ 0.3265 (different universality class).
-3. **Science:** Finite-size effects dominate near T_c; infinite-volume T_c requires L→∞ extrapolation.
-4. **Numerics:** Binder cumulant requires long runs to converge (≥ 5000 sweeps for L=16).
-5. **Numerics:** Wolff algorithm forms clusters of O(L²) near T_c; single sweep ≠ single spin update.
+### H. Where it breaks (science limits first, then numerics)
 
-#### I. Tests with derived tolerances
+1. **Science:** 2D nearest-neighbour model only; no long-range interactions, no disorder, no quantum fluctuations.
+2. **Science:** β = 1/8 is the 2D exact result; 3D exponent β ≈ 0.3265 (different universality class).
+3. **Science:** Finite-size effects dominate near T_c; L=4 exact enumeration gives ⟨|m|⟩ ≈ 0.84 at T_c (not 0 as in L→∞ limit).
+4. **Numerics:** Binder cumulant requires long runs; U* at L=8 has O(10%) finite-size correction relative to L→∞.
+5. **Numerics:** Wolff forms O(L²) clusters near T_c; single cluster flip ≠ single spin update. One sweep = cumulative flips ≥ N.
+
+### I. Tests with derived tolerances
 
 | Test | Tolerance | Derivation |
 |---|---|---|
-| T_c = 2/ln(1+√2) | 1e-10 | Deterministic algebraic |
-| M(T=1, L=8) > 0.9 | loose bound | Well below T_c; any reasonable simulation converges |
-| M(T=3, L=8) < 0.3 | loose bound | Well above T_c |
-| U*(T_c, L=16) ∈ [0.55, 0.67] | ±0.06 from 0.61 | Binder 1981 unverified; broad range accounts for L=16 finite-size and seed variation |
-| β estimate from slope | [0.10, 0.15] | True β=1/8=0.125; log-log slope estimate has O(L⁻¹) finite-size correction |
+| T_c exact | 1e-7 | Algebraic; double-precision |
+| sinh(2K_c)=1 | 1e-14 | Deterministic |
+| Exact L=4 ⟨\|m\|⟩(T=2.5) ≈ 0.7647 | ±0.02 | 2^16 exact sum |
+| Exact L=4 U(T_c) ≈ 0.6172 | ±0.02 | 2^16 exact sum |
+| Yang M(1) ≈ 0.999276 | ±0.0002 | Exact formula |
+| Yang M(2) ≈ 0.9113 | ±0.002 | Exact formula |
+| Wolff L=8 M(T=1) > 0.9 | loose bound | Ordered phase |
+| Wolff L=8 M(T=T_c) ∈ [0.5,0.9] | wide range | Finite-size fluctuations at critical |
+| Wolff L=8 M(T=4) < 0.25 | loose bound | Disordered phase |
+| U*(T_c, L=8) ∈ [0.55, 0.67] | ±0.06 | Binder 1981 unverified; finite-size |
+| FSS ratio ≤ 15% from 1 | ±0.15 | L=4 exact vs L=8 Wolff; finite-size corrections |
+| R13 wrong p_add gap | > 0.1 | Effective T_c shift changes M substantially |
+| R13 open BC gap | > 0.05 | Reduced coordination at boundary |
 
-#### J. Independent anchor route
+### J. Independent anchor route
 
-- T_c: algebraically from sinh(2K_c) = 1: K_c = arcsinh(1)/2 = ln(1+√2)/2; T_c = J/(k_B K_c) = 2J/(k_B ln(1+√2)).
-- Low-T magnetisation: at T=0, all spins aligned → M = 1 exactly; at T=1 << T_c = 2.27, M > 0.9 expected from mean-field (M_MF = tanh(M_MF/T_c) → M_MF(T=1) ≈ 0.98).
-- High-T: at T >> T_c, M → 0; T=3 > T_c verifies disordered phase.
+- T_c: algebraic from sinh(2K_c) = 1; cross-checked by K_c = ln(1+√2)/2.
+- Exact enumeration: 2^16 loop over all L=4 configurations; independent from Wolff simulation.
+- Yang formula: direct computation at T=1, T=2; independent from simulation.
 
-#### K. R14 branch matrix
+### K. R14 branch matrix
 
 | Branch | Test |
 |---|---|
-| T < T_c (ordered) | M(T=1) > 0.9 |
-| T > T_c (disordered) | M(T=3) < 0.3 |
-| T ≈ T_c (critical) | Binder U* ≈ 0.61 |
-| β exponent | log-log slope ≈ 0.125 |
+| T < T_c (ordered) | Wolff L=8 M(T=1) > 0.9 |
+| T ≈ T_c (critical) | Exact enumeration + Binder U* |
+| T > T_c (disordered) | Wolff L=8 M(T=4) < 0.25 |
+| Wrong p_add (factor 2) | R13 test; M gap > 0.1 |
+| Open BC vs periodic BC | R13 test; M gap > 0.05 |
 | T ≤ 0 → RangeError | R4 domain test |
-| L < 4 → RangeError | R4 domain test |
 
 ---
 
-### 4. phase-diagram — `chemistry/thermodynamics/phase-diagram` — university
+## 4. clausius-clapeyron — `chemistry/thermodynamics/clausius-clapeyron` — university
 
-#### A. Path/level/catalog field
-- Path: `chemistry/thermodynamics/phase-diagram`
+(Previously called "phase-diagram" in v1; renamed to match the equation.)
+
+### A. Path/level/catalog field
+- Path: `chemistry/thermodynamics/clausius-clapeyron`
 - Level: university
 - Catalog field: `thermodynamics` (existing, under `chemistry`)
 
-#### B. Model class and equations
+### B. Model class and equations
 
-**Clausius-Clapeyron equation:**
 ```
-dP/dT = ΔH_vap / (T · ΔV)    [exact thermodynamic identity]
-      ≈ ΔH_vap · P / (R · T²) [using ideal gas for vapour, ΔV ≈ RT/P]
+dP/dT = ΔH_vap · P / (R · T²)   [ideal gas approximation: ΔV ≈ RT/P]
 
-Integrated form:
-  ln(P₂/P₁) = −ΔH_vap/R · (1/T₂ − 1/T₁)
+Integrated form: ln(P₂/P₁) = −ΔH_vap/R · (1/T₂ − 1/T₁)
 
-Working values for water (NIST, cited not fetched):
-  ΔH_vap(water, 100°C) = 40660 J/mol   [latent heat of vaporisation]
-  R = 8.314462618 J/(mol·K)             [exact SI; NIST CODATA 2018]
-  T_b = 373.15 K at P₀ = 101325 Pa     [normal boiling point, exact by def]
+Working values for water:
+  ΔH_vap(100°C) = 40660 J/mol   [NIST, cited not fetched, UNVERIFIED]
+  R = 8.314462618 J/(mol·K)      [CODATA 2018, exact SI]
+  T_b = 373.15 K, P₀ = 101325 Pa [normal boiling point, exact by def]
+  ITS-90: T_b = 373.124 K (footnote; 0.026 K below; not used in model)
+
+Computed at (T=373.15, P=101325, ΔH=40660, R=8.314462618):
+  dP/dT = 40660×101325 / (8.314462618×373.15²) = 3558.630607 Pa/K
+
+R8 note: reviewer v1 stated 3558.6 Pa/K — consistent (diff = 0.03, within rounding).
 ```
 
-**Verification:** dP/dT at T=373K, P=101325 Pa:
-dP/dT = ΔH_vap · P / (R · T²) = 40660 · 101325 / (8.314 · 373.15²) ≈ 3533.7 Pa/K
-
-**Note (R5):** ΔH_vap = 40660 J/mol for water at 100°C is cited from NIST Chemistry WebBook (https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Type=JANAFL&Table=on); status: cited, not fetched.
-
-#### C. R3 Symbol table
+### C. R3 Symbol table
 
 | Symbol | Meaning | Unit |
 |---|---|---|
 | P | vapour pressure | Pa |
 | T | temperature | K |
 | ΔH_vap | molar enthalpy of vaporisation | J/mol |
-| R | molar gas constant = 8.314462618 J/(mol·K) | exact SI |
+| R | molar gas constant = 8.314462618 | J/(mol·K) |
 | T_b | normal boiling point | K |
-| P₀ | reference pressure = 101325 Pa | Pa |
+| P₀ | reference pressure = 101325 | Pa |
 
-#### D. R4 Domain table
+### D. R4 Domain table
 
 | Parameter | Valid domain | Violation |
 |---|---|---|
 | T | > 0 K | RangeError |
 | P | > 0 Pa | RangeError |
-| ΔH_vap | > 0 | RangeError |
-| T range | within ±50 K of T_b for water | accuracy note (not hard error) |
+| ΔH_vap | > 0 J/mol | RangeError |
+| T range | ±50 K of T_b for water | accuracy note only |
 
-#### E. Predict questions (with asserted answers)
+### E. Predict questions (with asserted answers)
 
-1. dP/dT at T=373.15K, P=101325 Pa for water ≈ **3533.7 Pa/K** (within 1 Pa/K)
-2. Normal boiling point: T_b where P(T_b) = 101325 Pa = **373.15 K** (within 0.1 K, by definition of ΔH_vap reference)
-3. P(T=363.15 K, relative to 373.15 K): ΔP = integral ≈ **−35337 Pa** (within 100 Pa) → P ≈ 66000 Pa
+1. dP/dT at T=373.15K, P=101325Pa, ΔH=40660 = **3558.6 Pa/K** (within 1 Pa/K)
+2. T_b at P=101325 Pa = **373.15 K** (within 0.001 K)
+3. P(363.15K) from closed-form = **70629.8 Pa** (within 1 Pa)
+4. RK4 h-halving ratio ≈ **16** (RK4 order 4 → 2⁴ = 16; measured 16.2)
 
-#### F. Derive-it steps
+### F. Derive-it steps
 
-1. Two phases α, β in equilibrium: μ_α(T, P) = μ_β(T, P); differentiate along equilibrium curve.
-2. Ehrenfest/Clausius: dP/dT = ΔS/ΔV at transition; ΔS = ΔH_vap/T (reversible) → dP/dT = ΔH_vap/(T·ΔV).
-3. Ideal gas approximation: ΔV ≈ RT/P (vapour volume dominates) → dP/dT = ΔH_vap·P/(RT²).
-4. Separate variables: dP/P = (ΔH_vap/R)·dT/T² → integrate → ln(P₂/P₁) = −ΔH_vap/R·(1/T₂−1/T₁).
-5. Numerical integration: use RK4 on dP/dT = ΔH_vap·P/(RT²) for better accuracy near the reference point.
+1. Two phases in equilibrium: μ_α = μ_β; differentiate along equilibrium curve.
+2. Clausius-Clapeyron: dP/dT = ΔS/ΔV at transition; ΔS = ΔH_vap/T → dP/dT = ΔH_vap/(T·ΔV).
+3. Ideal gas: ΔV ≈ RT/P → dP/dT = ΔH_vap·P/(RT²).
+4. Integrate: dP/P = (ΔH_vap/R)·dT/T² → ln(P₂/P₁) = −ΔH_vap/R·(1/T₂−1/T₁).
+5. RK4 on dP/dT = ΔH_vap·P/(RT²): 4th-order; error scales as h⁴; halving h reduces error by factor 2⁴=16.
 
-#### G. research.papers
+### G. research.papers
 
-- Clausius, R. (1850). "Über die bewegende Kraft der Wärme." Annalen der Physik 155:368–397. Cited, not fetched.
-- NIST Chemistry WebBook. Water (H₂O), CAS 7732-18-5. ΔH_vap at 100°C = 40660 J/mol. URL: https://webbook.nist.gov — cited, not fetched.
-- R = 8.314462618 J/(mol·K): CODATA 2018 exact SI (from `js/data/constants.js`).
+- Clausius, R. (1850). Annalen der Physik 155:368. Cited, not fetched.
+- NIST Chemistry WebBook. Water (H₂O). ΔH_vap at 100°C = 40660 J/mol. Cited, not fetched, UNVERIFIED.
+- R = 8.314462618 J/(mol·K): CODATA 2018 exact SI.
 
-#### H. Where it breaks (science limits first, then numerics)
+### H. Where it breaks (science limits first, then numerics)
 
-1. **Science:** Ideal gas approximation for ΔV breaks down near the critical point (T_c = 647 K for water) where ΔV → 0.
-2. **Science:** ΔH_vap is temperature-dependent (Kirchhoff equation); model uses constant ΔH_vap, accurate only within ±50 K of reference T.
-3. **Science:** Triple point excluded (three-phase coexistence requires separate treatment; water triple point T_tp = 273.16 K, P_tp = 611.73 Pa).
-4. **Numerics:** Numerical integration error from RK4 at large ΔT; halving step reduces error by 1/16.
-5. **Numerics:** Negative P would occur if integrating too far below triple point; RangeError guard needed.
+1. **Science:** Ideal gas ΔV breaks down near critical point (T_c = 647 K for water).
+2. **Science:** ΔH_vap is temperature-dependent (Kirchhoff); constant ΔH valid only ±50 K of reference.
+3. **Science:** Does not describe the triple point (T_tp = 273.16 K, P_tp = 611.73 Pa) or solid-liquid transition.
+4. **Numerics:** RK4 error at h=1 K is 3.7×10⁻⁴ Pa; halving to h=0.5 K gives 2.3×10⁻⁵ Pa; ratio 16.2 ≈ 2⁴.
+5. **Numerics:** Integration too far below triple point would produce P < 0; guard with RangeError.
 
-#### I. Tests with derived tolerances
+### I. Tests with derived tolerances
 
 | Test | Tolerance | Derivation |
 |---|---|---|
-| dP/dT at T=373K | ±1 Pa/K | FP arithmetic; formula exact |
-| T_b(P=101325) = 373.15 K | ±0.1 K | Inverse computation; root-finding tolerance |
-| ΔP over 10K | ±100 Pa | Integration error (constant ΔH approx) |
-| R13 wrong ΔH_vap (÷2) gap | > 1000 Pa/K | |dP/dT_wrong − dP/dT_correct| ≈ 1767 Pa/K |
+| dP/dT at T=373.15K | ±1 Pa/K | FP arithmetic; formula exact |
+| T_b recovery | ±0.001 K | Bisection; 100 steps → 1e-10 K |
+| P(363.15K) closed-form | ±1 Pa | Exact analytic formula |
+| RK4 h-halving ratio ∈ [8, 50] | factor 3 around 16 | RK4 order 4 proven |
+| R13 wrong sign gap | > 7000 Pa/K | Gap = 2×dP/dT ≈ 7117 |
+| R13 °C bug gap | > 3000 Pa/K | T=100 in denom → ×(373²/100²) ≈ 13.9 |
+| R13 kJ bug gap | > 3000 Pa/K | ΔH×1000 difference |
+| R13 ΔV=RT bug gap | > 100 Pa/K | dP/dT = ΔH/(RT) ≈ 13.1 Pa/K |
 
-#### J. Independent anchor route
+### J. Independent anchor route
 
-- Exact formula at single point: dP/dT = ΔH_vap·P/(RT²) evaluated analytically, no ODE needed.
-- Integrated formula: ln(P₂/P₁) = −ΔH_vap/R·(1/T₂−1/T₁) gives P directly; compare to RK4 integration.
-- Limiting case: at T → ∞, P → ∞ exponentially; at T → 0, P → 0 exponentially. Both physically correct.
+- Exact formula at single point: dP/dT = ΔH·P/(RT²); no ODE.
+- Closed-form: ln(P₂/P₁) = −ΔH/R·(1/T₂−1/T₁); compare to RK4.
+- Bisection T_b: find T where P(T) = P₀ by bisection to 1e-10 K.
 
-#### K. R14 branch matrix
+### K. R14 branch matrix
 
 | Branch | Test |
 |---|---|
-| dP/dT formula | deterministic test at T=373 K |
-| Integrated ln(P) form | ΔP over 10 K |
-| Normal boiling point | root-finding test |
+| dP/dT formula | deterministic at T=373K |
+| Integrated form | closed-form P(363K) |
+| RK4 integration | comparison to closed-form |
+| h-halving | ratio test |
+| Normal boiling point | bisection T_b recovery |
+| Wrong sign | R13 test; gap > 7000 |
+| °C vs K | R13 test; gap > 3000 |
+| kJ vs J | R13 test; gap > 3000 |
+| ΔV=RT | R13 test; gap > 100 |
 | T ≤ 0 → RangeError | R4 domain test |
-| ΔH_vap ÷ 2 mutant | R13 gap > 1000 Pa/K |
 
 ---
 
-### 5. mechanism-design — `economics/game-theory/mechanism-design` — graduate
+## 5. mechanism-design — `economics/game-theory/mechanism-design` — graduate
 
-#### A. Path/level/catalog field
+### A. Path/level/catalog field
 - Path: `economics/game-theory/mechanism-design`
 - Level: graduate
 - Catalog field: `game-theory` (existing, under `economics`)
 
-#### B. Model class and equations
-
-**Myerson (1981) optimal auction:**
-```
-Virtual value (uniform [0,1] distribution):
-  ψ(v) = v − (1 − F(v))/f(v) = v − (1−v)/1 = 2v − 1
-
-Optimal reserve price:
-  ψ(p*) = 0 → 2p* − 1 = 0 → p* = 1/2   [for U[0,1]]
-
-Expected revenue (n=2 bidders, U[0,1], reserve p*=1/2):
-  R(p*) = E[max(v₁,v₂) | max > p*]·P(max > p*) + 0·P(max ≤ p*)
-        = ∫_{p*}^{1} ... = 5/12   [computed exactly below]
-
-Vickrey (no reserve, p=0) revenue:
-  R(0) = E[second-highest of 2 U[0,1]] = 1/3
-
-Revenue improvement:
-  R(p*) − R(0) = 5/12 − 1/3 = 5/12 − 4/12 = 1/12
-```
-
-**Exact computation (n=2, U[0,1], reserve p):**
-The highest bidder wins (and pays p if only one is above p, or pays the second highest if both above p):
-
-R(p) = 2·∫_p^1 ∫_p^{v₁} v₂ dv₂ dv₁ + 2·∫_p^1 ∫_0^p p dv₂ dv₁
-
-Let me compute the exact formula:
-- Both above p: prob = (1-p)², expected payment = E[min(v₁,v₂) | both > p] = p + 2(1-p)/3
-- Exactly one above p: prob = 2p(1-p), expected payment = p (reserve)
-
-R(p) = (1-p)²·[p + 2(1-p)/3] + 2p(1-p)·p
-
-At p=0: R(0) = 1·[0 + 2/3] + 0 = 2/3... wait, let me recalculate.
-
-Actually for second-price auction (Vickrey) with n=2 U[0,1]:
-E[2nd highest of 2 U[0,1]] = E[min(v₁,v₂)] = 1/3.
-
-For Myerson with reserve p:
-R(p) = (1-p)²·E[min(v₁,v₂) | v₁,v₂ > p] + 2p(1-p)·p
-     = (1-p)²·(p + (1-p)/3·2) + ...
-
-This requires careful derivation. Let me use the revenue equivalence formula:
-
-R_Myerson(p) = E[ψ(v)·1_{v>p}] for the winner
-= E_order[(v₁_{(2:2)} - p)·1_{v₁_{(1:2)}>p}]...
-
-Actually the standard result for n=2 U[0,1] with reserve p*=1/2 is R=5/12. I'll verify this in the anchors script.
+### B. Model class and equations
 
 ```
-R(p) = ∫_p^1 ∫_p^1 E[payment | v₁, v₂, allocate per Myerson] dv₁dv₂ + integrals over [0,p]×...
+Virtual value (U[0,1]): ψ(v) = 2v − 1
+Optimal reserve: ψ(p*) = 0 → p* = 1/2
 
-Simpler: for n=2, U[0,1]:
-  R(p) = 2∫_p^1 v·(2v-1) dv + ... actually let me use the formula:
-  R(p) = E[max(v₁,v₂)·1_{max(v₁,v₂)>p}] − integral_correction
+Revenue (n=2, U[0,1], reserve p; exact formula):
+  R(p) = 1/3 + p² − (4/3)p³
+  R(0) = 1/3       [Vickrey; = E[second-highest of 2 U[0,1]]]
+  R(1/2) = 5/12    [Myerson optimal]
 
-Standard result (Myerson 1981, eq. for n=2, uniform):
-  R(p*=1/2) = 5/12 ✓ (verified in anchors script via numerical integration)
-  R(p=0) = 1/3   ✓
+Revenue for special cases:
+  R(0, n=1) = 0             [no reserve, 1 bidder: no second bid]
+  R(1/2, n=1) = 1/4         [= ∫_{1/2}^1 (2v-1)dv = p*(1-p*)]
+  R(0, n=3) = 1/2           [= E[second-highest of 3 U[0,1]]]
+
+Bulow-Klemperer: R(0, n+1) ≥ R(p*, n)
+  n=2: R(0,3) = 1/2 > R(1/2,2) = 5/12  ✓
+
+First-price (n=2): b*(v) = v/2; E[revenue] = 1/3 = R(0,n=2)  [revenue equivalence]
+
+MC SD of revenue (n=2, no reserve): Var[min(v1,v2)] = 1/18; SD = 1/√18 ≈ 0.2357
+  For 100k samples: SE = 0.2357/√100000 ≈ 7.4e-4
 ```
 
-#### C. R3 Symbol table
+**Limits:** regularity (ψ must be non-decreasing; satisfied for U[0,1]), independent private values (IPV), risk-neutral bidders, seller commitment.
+
+### C. R3 Symbol table
 
 | Symbol | Meaning | Unit |
 |---|---|---|
-| v | private valuation | dimensionless (in [0,1]) |
-| F(v) | CDF of valuations | dimensionless |
-| f(v) | PDF of valuations | dimensionless |
-| ψ(v) | virtual value = v − (1−F)/f | dimensionless |
+| v | private valuation | dimensionless ∈ [0,1] |
+| ψ(v) | virtual value = 2v−1 | dimensionless |
 | p* | optimal reserve price | dimensionless |
-| R(p) | expected revenue | dimensionless |
+| R(p,n) | expected revenue | dimensionless |
 | n | number of bidders | — |
 
-#### D. R4 Domain table
+### D. R4 Domain table
 
 | Parameter | Valid domain | Violation |
 |---|---|---|
 | p | [0, 1] | RangeError |
 | n | ≥ 1 integer | RangeError |
-| v | ∈ [0, 1] for U[0,1] | RangeError |
+| v | ∈ [0, 1] | RangeError |
 
-#### E. Predict questions (with asserted answers)
+### E. Predict questions (with asserted answers)
 
-1. Virtual value ψ(v) at v=0.75 for U[0,1] = 2·0.75 − 1 = **0.5** exactly
-2. Optimal reserve p* for U[0,1] = **0.5** exactly (ψ(p*) = 0)
-3. Revenue R(p*=0.5, n=2) = **5/12 ≈ 0.41667** (within 1e-10 of exact fraction)
+1. ψ(0.75) = **0.5** exactly
+2. p* = **0.5** exactly (ψ(p*)=0)
+3. R(1/2, n=2) = **5/12 ≈ 0.41667** (within 1e-10)
+4. R(0, n=3) = **1/2** exactly (Bulow-Klemperer benchmark)
+5. MC SD of revenue ≈ **0.2357** (within 10%)
 
-#### F. Derive-it steps
+### F. Derive-it steps
 
-1. Revelation principle: WLOG consider direct revelation mechanisms; bidder reports true valuation.
-2. Incentive compatibility: truthful reporting is optimal; implies payment rule p_i = v_i·x_i − ∫_0^{v_i} x_i(t) dt.
-3. Revenue = E[Σ p_i(v)] = E[Σ ψ(v_i)·x_i(v)] where ψ(v_i) = v_i − (1−F(v_i))/f(v_i).
-4. Optimal mechanism: allocate to bidder with highest ψ(v_i) if max ψ(v_i) ≥ 0 (otherwise don't sell).
-5. For U[0,1]: ψ(v) = 2v−1; ψ(p*) = 0 → p* = 1/2; allocate to highest v_i if v_i > 1/2.
+1. Revelation principle: restrict to direct truthful mechanisms.
+2. IC + IR → payment rule: p_i(v) = v_i·x_i(v) − ∫₀^{v_i} x_i(t) dt.
+3. Revenue = E[Σ ψ(v_i)·x_i(v)]; optimal: allocate to max ψ(v_i) if positive.
+4. U[0,1]: ψ(v) = 2v−1 = 0 at p*=1/2; allocate to highest v_i if v_i > 1/2.
+5. Revenue formula R(p) = ∫_p^1 ∫_p^1 min(v1,v2) dv1 dv2 + 2p(1-p)·p; simplifies to 1/3+p²−(4/3)p³.
 
-#### G. research.papers
+### G. research.papers
 
-- Myerson, R. B. (1981). "Optimal auction design." Mathematics of Operations Research 6(1):58–73. Cited, not fetched.
-- Vickrey, W. (1961). "Counterspeculation, auctions, and competitive sealed tenders." Journal of Finance 16(1):8–37. Cited, not fetched.
+- Myerson, R. B. (1981). Mathematics of Operations Research 6(1):58–73. Cited, not fetched.
+- Vickrey, W. (1961). Journal of Finance 16(1):8–37. Cited, not fetched.
+- Bulow, J. & Klemperer, P. (1996). "Auctions versus Negotiations." American Economic Review 86(1):180–194. Cited, not fetched.
 
-#### H. Where it breaks (science limits first, then numerics)
+### H. Where it breaks (science limits first, then numerics)
 
-1. **Science:** Model assumes independent private values; correlated values (common value, affiliated values) require different theory.
-2. **Science:** Revelation principle assumes single auction; not valid for multi-period or dynamic mechanisms.
-3. **Science:** Risk-neutral bidders assumed; risk aversion changes optimal reserve.
-4. **Numerics:** Revenue formula is a 2D integral; numerical integration via trapezoid rule with h=0.001 achieves tolerance 1e-6.
-5. **Numerics:** Discrete simulation (n=10000 bidder pairs) achieves tolerance ≈ 4·SE ≈ 0.002.
+1. **Science:** IPV assumed; correlated values (common value, affiliated signals) require Milgrom-Weber theory.
+2. **Science:** Revelation principle requires single-stage mechanism; fails for sequential or multi-unit settings.
+3. **Science:** Risk-neutral bidders assumed; risk aversion raises optimal reserve above p*=1/2.
+4. **Science:** Regularity (ψ non-decreasing) holds for U[0,1] but not all distributions; ironing required for irregular ψ.
+5. **Numerics:** Monte Carlo (100k auctions) achieves SE ≈ 7.4e-4; 4×SE = 0.003 tolerance.
 
-#### I. Tests with derived tolerances
+### I. Tests with derived tolerances
 
 | Test | Tolerance | Derivation |
 |---|---|---|
-| ψ(0.75) = 0.5 | 1e-12 | Deterministic arithmetic |
-| p* = 0.5 | 1e-10 | Root of 2v−1=0 |
-| R(0.5, n=2) = 5/12 | 1e-10 | Exact fraction |
-| R(0, n=2) = 1/3 | 1e-10 | Exact fraction |
-| R(0.5) − R(0) = 1/12 | 1e-10 | Exact fraction |
-| R13 wrong reserve gap | > 0.08 | |R(0.5)−R(0)| = 1/12 ≈ 0.083 |
+| ψ(0.75) = 0.5 | 1e-15 | Arithmetic |
+| p* = 0.5 | 1e-15 | Root of 2v−1=0 |
+| R(0,n=1) = 0 | exact | No second bidder |
+| R(1/2,n=1) = 1/4 | 1e-4 | Numerical integral |
+| R(0,n=2) = 1/3 | 1e-10 | Exact fraction |
+| R(1/2,n=2) = 5/12 | 1e-10 | Exact fraction |
+| R(0,n=3) = 1/2 | 1e-10 | Exact; quadrature check 1e-4 |
+| BK: R(0,3) > R(1/2,2) | strict inequality | 1/2 > 5/12 |
+| FP MC revenue ≈ 1/3 | 4×SE+0.002 | SE from exact SD |
+| MC SD ≈ 0.2357 | within 10% | Exact SD = 1/√18 |
+| R13 wrong reserve gap | > 0.08 | 1/12 ≈ 0.0833 |
 
-#### J. Independent anchor route
+### J. Independent anchor route
 
-- R(p=0) = E[second-highest of 2 U[0,1]] = E[min(v₁,v₂)] = 1/3: direct computation.
-- R(p=0.5, n=2): exact formula via ∫_½^1 ∫_0^{v₁} payment dv₂ dv₁ + ∫_½^1 ∫_½^{v₁} (v₂−virtual) ... computed in anchors script.
-- Monte Carlo verification: simulate 100000 auctions with uniform bidders, reserve p=0.5; assert mean revenue within 4·SE.
+- R(0,2) = E[min(v1,v2)] = 1/3: direct from order statistics.
+- R(1/2,2) = 5/12: from formula R(p) = 1/3+p²−(4/3)p³ at p=1/2.
+- R(0,3) = 1/2: from f_{2:3}(v) = 6v(1-v); E = ∫v·6v(1-v)dv = 1/2; also by quadrature.
 
-#### K. R14 branch matrix
+### K. R14 branch matrix
 
 | Branch | Test |
 |---|---|
-| ψ(v) = 2v−1 formula | ψ(0.75) = 0.5 |
-| Optimal reserve p* = 0.5 | root of ψ(p*)=0 |
-| R(p=0) = 1/3 | Vickrey no-reserve |
-| R(p=0.5) = 5/12 | Myerson optimal |
-| Sell to both: v₁,v₂ > p* | R component |
-| Sell to one: one above p* | R component |
-| No sale: both below p* | R component |
+| n=1, no reserve | R(0,1) = 0 |
+| n=1, with reserve | R(1/2,1) = 1/4 |
+| n=2, Vickrey | R(0,2) = 1/3 |
+| n=2, Myerson | R(1/2,2) = 5/12 |
+| n=3, Vickrey | R(0,3) = 1/2 |
+| Revenue equivalence | MC first-price ≈ 1/3 |
+| Wrong reserve | R13 gap = 1/12 |
 
 ---
 
-### 6. bayesian-cognitive — `psychology/learning/bayesian-cognitive` — graduate (Alternate A)
+## 6. bayesian-cognitive — `psychology/learning/bayesian-cognitive` — graduate (Alternate A)
 
-#### A. Path/level/catalog field
+### A. Path/level/catalog field
 - Path: `psychology/learning/bayesian-cognitive`
 - Level: graduate (Alternate A)
 
-#### B. Model class and equations
+### B. Model class and equations
 
-**Causal inference model (Körding et al. 2007):**
 ```
-Two cues x₁, x₂ with noise σ₁, σ₂; prior P(C=1) = p_common
+Causal inference (Körding, Beierholm, Ma, Quartz, Tenenbaum, Shams 2007):
+  Two cues x₁, x₂; prior P(C=1) = p_common; prior s ~ N(0, σs²)
 
-P(C=1 | x₁, x₂) = p_common · L(C=1) / [p_common · L(C=1) + (1-p_common) · L(C=0)]
+P(C=1 | x₁, x₂) = p_c · L(C=1) / [p_c · L(C=1) + (1-p_c) · L(C=0)]
 
-where L(C=1) = ∫ N(x₁;s,σ₁²) N(x₂;s,σ₂²) p(s) ds  [common cause likelihood]
-      L(C=0) = ∫ N(x₁;s₁,σ₁²)p(s₁)ds₁ · ∫ N(x₂;s₂,σ₂²)p(s₂)ds₂  [separate causes]
+Model 1 (C=1): (x₁,x₂) ~ MVN(0, Σ₁) where Σ₁ = [[σ₁²+σs², σs²],[σs², σ₂²+σs²]]
+Model 0 (C=0): x₁ ~ N(0, σ₁²+σs²),  x₂ ~ N(0, σ₂²+σs²)  independent
 
-With flat (uniform) prior on s:
-  L(C=1) ∝ N(x₁; x₂, σ₁²+σ₂²)   [difference likelihood]
-  L(C=0) = const   [both marginals normalise]
+Reviewer formula (x₁=x₂=0, σ₁=σ₂=σ, p_c=0.5):
+  r = (σ²+σs²) / √(σ⁴+2σ²σs²);  P = r/(1+r)
+  At σ=1, σs=100: r = 10001/√20001 ≈ 70.716, P ≈ 0.9860  ← VERIFIED by quadrature
 
-Posterior stimulus estimates:
-  s_hat(C=1) = (x₁/σ₁² + x₂/σ₂²) / (1/σ₁² + 1/σ₂²)  [optimal fusion]
-  s_hat(C=0) = x₁/σ₁² / (1/σ₁²)  = x₁   [use cue 1 only; or x₂]
+Precision-weighted fused estimate (C=1):
+  ŝ(C=1) = (x₁/σ₁² + x₂/σ₂²) / (1/σ₁² + 1/σ₂²)
+
+Regression estimate (C=0, cue 1 only):
+  ŝ₁(C=0) = x₁·σs² / (σs²+σ₁²)
+
+Model-averaged: E[s|x₁,x₂] = P(C=1)·ŝ(C=1) + (1-P(C=1))·ŝ₁(C=0)
 ```
 
-**Key limit: |x₁ − x₂| → 0 → P(C=1) → 1; |x₁ − x₂| → ∞ → P(C=1) → 0.**
+**Note: Last author of Körding et al. (2007) is Shams (Ladan Shams), not Weiss.**
 
-#### C. R3 Symbol table
+### C. R3 Symbol table
 
 | Symbol | Meaning | Unit |
 |---|---|---|
-| x₁, x₂ | noisy observations | dimensionless |
+| x₁, x₂ | noisy cue observations | dimensionless |
 | σ₁, σ₂ | observation noise SDs | dimensionless |
 | s | true stimulus | dimensionless |
-| C | causal structure (1=common, 0=separate) | — |
-| p_common | prior probability of common cause | dimensionless |
+| σs | prior SD on s | dimensionless |
+| C | causal variable (1=common, 0=separate) | — |
+| p_common | prior P(C=1) | dimensionless |
 
-#### D. R4 Domain table
+### D. R4 Domain table
 
 | Parameter | Valid domain | Violation |
 |---|---|---|
 | σ₁, σ₂ | > 0 | RangeError |
+| σs | > 0 | RangeError |
 | p_common | ∈ (0, 1) | RangeError |
 
-#### E. Predict questions (with asserted answers)
+### E. Predict questions (with asserted answers)
 
-1. P(C=1 | x₁=0, x₂=0, σ=1, p_common=0.5) with flat prior ≈ **0.9524** (= p_common·L₁/(p_common·L₁+(1-p_common)·L₀))
-2. P(C=1 | x₁=0, x₂=10, σ=1, p_common=0.5) ≈ **0.0000454** (far apart → almost certainly separate)
-3. Fused estimate s_hat(C=1) for x₁=0, x₂=0, σ₁=σ₂=1 = **0.0** (exactly midpoint)
+1. P(C=1 | x₁=0, x₂=0, σ=1, σs=100, p=0.5) = **0.9860561** (within 0.001)
+2. P(C=1 | x₁=0, x₂=10) ≈ **9.9×10⁻¹⁰** (< 0.01)
+3. Fused estimate ŝ(C=1) for x₁=x₂=0 = **0.0** exactly
 
-#### F. Derive-it steps
+### F. Derive-it steps
 
-1. Prior: P(C=1) = p_common; two possible generative models.
-2. C=1 (common cause): s common; x₁,x₂ generated as x_i = s + N(0,σ_i²). Marginalise over s → likelihood N(x₁−x₂; 0, σ₁²+σ₂²).
-3. C=0 (separate): x₁ = s₁ + N(0,σ₁²), x₂ = s₂ + N(0,σ₂²) independently. Likelihood = product of marginals.
-4. Bayes: posterior P(C=1|x) ∝ p_common · L(C=1); normalise.
-5. Optimal fusion under C=1: precision-weighted average s_hat = (x₁/σ₁² + x₂/σ₂²)/(1/σ₁²+1/σ₂²).
+1. Prior: P(C=1) = p_common; two generative models.
+2. C=1: s common; marginalise over s ~ N(0,σs²) → joint (x₁,x₂) ~ MVN.
+3. C=0: x₁, x₂ independent with marginal N(0, σ_i²+σs²) each.
+4. Bayes: posterior ∝ p_common · L(C=1).
+5. Precision-weighted fusion under C=1; cue-1-only regression under C=0.
 
-#### G. research.papers
+### G. research.papers
 
-- Körding, K. P., Beierholm, U., Ma, W. J., Quartz, S., Tenenbaum, J. B., & Weiss, Y. (2007). "Causal inference in multisensory perception." PLOS ONE 2(9):e943. Cited, not fetched. (Unverified model parameters; flag in SOURCES.md.)
+- Körding, K. P., Beierholm, U., Ma, W. J., Quartz, S., Tenenbaum, J. B., & Shams, L. (2007). "Causal inference in multisensory perception." PLOS ONE 2(9):e943. Last author: Shams. Cited, not fetched.
 
-#### H. Where it breaks (science limits first, then numerics)
+### H. Where it breaks (science limits first, then numerics)
 
-1. **Science:** Gaussian noise and flat prior are idealised; real priors are informative and non-Gaussian.
-2. **Science:** Only two causes modelled (C=1 or C=0); real world has many causal structures.
-3. **Science:** People show systematic deviations from Bayes-optimal fusion (sub-optimal weighting, anchoring).
-4. **Numerics:** With σ → ∞ (uninformative), P(C=1) → p_common (prior); numerical stability requires avoiding division by σ² ≈ 0.
+1. **Science:** Gaussian noise and Gaussian prior are idealised; real distributions are non-Gaussian.
+2. **Science:** Only two causal structures (C=1 or C=0); real causal graphs can be richer.
+3. **Science:** People systematically deviate from Bayes-optimal predictions (anchoring, sub-optimal weights).
+4. **Numerics:** Quadrature over s ∈ [−500, 500] misses tails for extremely large σs; use at least 5σs bounds.
+5. **Numerics:** With σs → ∞, L(C=0) → 0 faster than L(C=1) → 0; P(C=1) → 1. Numerically confirmed.
 
-#### I. Tests with derived tolerances
+### I. Tests with derived tolerances
 
 | Test | Tolerance | Derivation |
 |---|---|---|
-| P(C=1 | same x) ≈ 0.9524 | 1e-10 | Exact formula; flat prior |
-| P(C=1 | far x) ≈ 0 | 1e-10 | Gaussian tail: N(10; 0, 2) ≈ 0 |
-| s_hat = 0 for x₁=x₂=0 | 1e-12 | Symmetry |
-| σ → ∞ limit → p_common | 1e-8 | L₁/L₀ → 1 when σ₁=σ₂=σ→∞ |
+| Reviewer formula P ≈ 0.9860 | 0.001 | Exact formula; FP rounding |
+| Quadrature P ≈ 0.9860 | 0.002 | Trapezoidal, 10001 pts over [−500,500] |
+| MVN formula P ≈ 0.9860 | 0.001 | Exact MVN |
+| P(C=1|far cues) < 0.01 | strict | Gaussian tail |
+| ŝ(x=0) = 0 | 1e-15 | Symmetry |
+| σs→∞ limit P > 0.99 | strict | L(C=0)→0 |
+| R13 equal-weight gap | > 1.9 | |2.5−0.5| = 2.0 |
 
-#### J. Independent anchor route
+### J. Independent anchor route
 
-- Direct Gaussian product: L(C=1) = N(0−0; 0, 1²+1²) = N(0; 0, 2) = 1/√(4π); L(C=0) = N(0;0,1)² = (1/√(2π))². Ratio L₁/L₀ = 1/√(4π)/[(1/√(2π))²] = √(2π)/√(4π) = 1/√2 ≈ 0.707. P(C=1) = 0.5·0.707/(0.5·0.707+0.5·1) = 0.707/1.707 ≈ 0.4142... hmm this conflicts with the 0.9524 value. Let me recalculate. If L(C=0) = constant (flat prior over all s), then L(C=0) drops out in the ratio only if properly normalised. For flat prior on s∈(-∞,∞), both L(C=1) and L(C=0) are improper; need regularisation. The standard approach uses a proper Gaussian prior with σ_s → ∞. See anchors script for exact computation.
+- Reviewer formula (closed-form for x₁=x₂=0, equal σ) gives P = 0.9860.
+- Quadrature ∫ N(x₁;s,σ₁²)N(x₂;s,σ₂²)N(s;0,σs²) ds numerically: agrees with reviewer formula to 6 significant figures.
+- MVN formula (2×2 covariance): exact; also agrees.
+- Three methods agree → high confidence in P = 0.9860561.
 
-#### K. R14 branch matrix
+### K. R14 branch matrix
 
 | Branch | Test |
 |---|---|
-| Same cues (high P(C=1)) | P(C=1|x=x) ≈ 0.95 |
-| Far cues (low P(C=1)) | P(C=1|0,10) ≈ 0 |
-| Fused estimate | s_hat midpoint for equal σ |
-| σ → ∞ limit | → p_common |
+| Same cues (high P(C=1)) | P(C=1|x=0,x=0) ≈ 0.986 |
+| Far cues (low P(C=1)) | P(C=1|0,10) < 0.01 |
+| Fused estimate | ŝ = 0 at x=0 |
+| σs→∞ limit | P→1 |
 | σ ≤ 0 → RangeError | R4 domain test |
+| Equal-weight vs precision-weighted | R13 gap = 2.0 |
 
 ---
 
-### 7. matching-law — `psychology/learning/matching-law` — university (Alternate B)
+## 7. matching-law — `psychology/learning/matching-law` — university (Alternate B)
 
-#### A. Path/level/catalog field
+### A. Path/level/catalog field
 - Path: `psychology/learning/matching-law`
 - Level: university (Alternate B)
-- Note: "low priority" in ROADMAP; included as 7th bench.
 
-#### B. Model class and equations
+### B. Model class and equations
 
-**Herrnstein's matching law (1961):**
 ```
-Strict matching:   B₁/B₂ = R₁/R₂
-Generalised (Baum 1974): B₁/B₂ = b · (R₁/R₂)^a
-  a: sensitivity to reinforcement ratio (1.0 = strict matching)
-  b: bias towards alternative 1 (1.0 = no bias)
+VI feedback formula (Poisson schedule at rate λ, response rate B):
+  r = λB / (λ+B)     [obtained reinforcement rate]
+  Limits: B>>λ → r→λ; B<<λ → r≈B
+
+Generalised matching (Baum 1974):
+  B₁/B₂ = b · (R₁/R₂)^a
+
+Strict matching: a=1, b=1 → B₁/B₂ = R₁/R₂
+Under-matching: a < 1 (common empirically)
 
 Herrnstein's hyperbola (absolute rate):
-  B = k · R / (R + R_e)
-  k: asymptotic response rate
-  R_e: effective reinforcement rate (competing activities)
+  B = k·R / (R + R_e)
+  At R = R_e: B = k/2  (half-maximum; not an inflection — hyperbola is monotone)
+
+Equal local rates ⇒ strict matching (algebraic derivation):
+  Melioration: equilibrium when r₁/B₁ = r₂/B₂
+  Using r_i = λ_i·B_i/(λ_i+B_i):
+  λ₁/(λ₁+B₁) = λ₂/(λ₂+B₂) → B₁/B₂ = λ₁/λ₂ = R₁/R₂  ✓
+
+VR schedules → exclusive preference (not matching):
+  VR k local rate = 1/k (constant per response); agent always prefers lower k;
+  converges to B₁=1, B₂=0 when k₁ < k₂.
 ```
 
-#### C. R3 Symbol table
+**"Optimal" is not claimed — matching is observed, not uniquely theoretically optimal in general.**
+**The Herrnstein hyperbola has no inflection point; it is monotonically increasing.**
+
+### C. R3 Symbol table
 
 | Symbol | Meaning | Unit |
 |---|---|---|
-| B₁, B₂ | response rates (behaviours) | responses/min |
+| B₁, B₂ | response rates | responses/min |
 | R₁, R₂ | reinforcement rates | reinforcers/min |
+| λ | VI schedule rate | reinforcers/min |
 | a | sensitivity parameter | dimensionless |
 | b | bias parameter | dimensionless |
 | k | asymptotic response rate | responses/min |
 | R_e | competing reinforcement | reinforcers/min |
 
-#### D. R4 Domain table
+### D. R4 Domain table
 
 | Parameter | Valid domain | Violation |
 |---|---|---|
 | R₁, R₂ | > 0 | RangeError |
 | a | > 0 | RangeError |
 | b | > 0 | RangeError |
+| λ | > 0 | RangeError |
+| B | > 0 | RangeError |
 | R + R_e | > 0 | RangeError |
 
-#### E. Predict questions (with asserted answers)
+### E. Predict questions (with asserted answers)
 
-1. Strict matching (a=1, b=1): B₁/B₂ = R₁/R₂ = **2** exactly when R₁=2, R₂=1
-2. Generalised matching (a=0.8, b=1.2, R₁/R₂=2): B₁/B₂ = 1.2·2^0.8 = **2.061...** (within 1e-10)
-3. Hyperbola at R=R_e: B = k/2 = **0.5·k** exactly
+1. VI feedback rate at λ=2, B=1000 (B>>λ): r = **1.996** ≈ λ = 2
+2. Strict matching (a=1, b=1): B₁/B₂ = **2** at R₁=2, R₂=1
+3. Generalised (a=0.8, b=1.2): B₁/B₂ = **2.089321** at R₁/R₂=2
+4. Herrnstein at R=R_e=20 (k=100): B = **50** exactly
 
-#### F. Derive-it steps
+### F. Derive-it steps
 
-1. Animals allocate behaviour to maximise reinforcement rate; matching is the optimal strategy for concurrent VI schedules.
-2. Generalised matching: take log of both sides: log(B₁/B₂) = log(b) + a·log(R₁/R₂). Linear regression in log space estimates a and b.
-3. Hyperbola: at R=0, B=0; at R→∞, B→k; inflection at R=R_e (half-maximum point).
-4. Strict matching is a=1, b=1; under-matching (a<1) is common empirically.
-5. Absolute and relative rates linked: B₁ = k_1 R₁/(R₁+R₂+R_e), B₂ = k_2 R₂/(R₁+R₂+R_e).
+1. VI schedule: reinforcements available at Poisson rate λ; if not collected they queue. Response at rate B → collected at rate r = λB/(λ+B).
+2. Melioration: animal shifts from lower local reinforcement rate to higher. Equilibrium when local rates equal: r₁/B₁ = r₂/B₂.
+3. Equal local rates + VI feedback → B₁/B₂ = λ₁/λ₂ = strict matching.
+4. VR k: every k-th response reinforced regardless of B → local rate = 1/k; always switch to lower k → exclusive preference.
+5. Generalised matching: log(B₁/B₂) = log(b) + a·log(R₁/R₂); linear in log-space.
 
-#### G. research.papers
+### G. research.papers
 
-- Herrnstein, R. J. (1961). "Relative and absolute strength of response as a function of frequency of reinforcement." Journal of the Experimental Analysis of Behavior 4(3):267–272. Cited, not fetched.
-- Baum, W. M. (1974). "On two types of deviation from the matching law: bias and undermatching." Journal of the Experimental Analysis of Behavior 22(1):231–242. Cited, not fetched.
+- Herrnstein, R. J. (1961). Journal of the Experimental Analysis of Behavior 4(3):267–272. Cited, not fetched.
+- Baum, W. M. (1974). Journal of the Experimental Analysis of Behavior 22(1):231–242. Cited, not fetched.
+- de Villiers, P. A. & Herrnstein, R. J. (1976). "Toward a law of response strength." Psychological Bulletin 83(6):1131–1153. Cited, not fetched. (VI feedback formula derivation)
 
-#### H. Where it breaks (science limits first, then numerics)
+### H. Where it breaks (science limits first, then numerics)
 
-1. **Science:** Matching applies to concurrent variable-interval (VI) schedules; fails for variable-ratio (VR) schedules (ratio schedules produce exclusive preference).
-2. **Science:** Single-exponent sensitivity a conflates different mechanisms (scalar vs. additive noise in timing).
-3. **Science:** Model assumes steady-state; does not capture acquisition, extinction, or within-session dynamics.
-4. **Numerics:** Log transformation requires R₁, R₂ > 0 strictly; model throws RangeError at 0.
+1. **Science:** Matching law holds for concurrent VI; VR schedules produce exclusive preference, not matching.
+2. **Science:** Single exponent a conflates different timing mechanisms; empirical a often 0.7–0.9.
+3. **Science:** Model assumes steady-state; does not model acquisition, extinction, or within-session dynamics.
+4. **Science:** Matching is an observed regulariy, not a uniquely derived optimum in general (it is optimal for VI under certain assumptions, but not universally).
+5. **Numerics:** Log transform requires B, R₁, R₂ > 0 strictly; RangeError at 0.
 
-#### I. Tests with derived tolerances
+### I. Tests with derived tolerances
 
 | Test | Tolerance | Derivation |
 |---|---|---|
-| Strict matching B₁/B₂ = R₁/R₂ | 1e-12 | Deterministic arithmetic (a=1, b=1) |
-| Generalised matching | 1e-10 | Deterministic formula |
-| Hyperbola at R=R_e: B=k/2 | 1e-12 | Algebraic identity |
-| R13 wrong exponent | gap > 0.2 | |b·(R₁/R₂)^a − b·(R₁/R₂)^1| at R₁/R₂=4, a=0.8 |
+| VI r at B>>λ ≈ λ | > 0.99λ | λ=2, B=1000: r=2λB/(λ+B)→2 |
+| Equal local rates | 1e-10 | Algebraic; r_i/B_i at melioration |
+| Strict matching B1/B2 = 2 | 1e-15 | Arithmetic |
+| Generalised matching = 1.2·2^0.8 | 1e-10 | Arithmetic |
+| Log-linear agreement | 1e-14 | Same computation, different form |
+| Hyperbola at R=Re: B=k/2 | 1e-12 | Algebraic identity |
+| VR exclusive: B1→1 | > 0.99 | Simulation, 10000 steps |
+| R13 wrong exponent gap | > 0.5 | |4−3.031| = 0.969 |
+| R4 RangeError R1=0 | exact | Caught exception |
 
-#### J. Independent anchor route
+### J. Independent anchor route
 
-- Strict matching: tautological when a=1, b=1; verify algebraically.
-- Generalised matching: compute 1.2 · 2^0.8 directly and via log-linear formula (log(B₁/B₂) = log(1.2) + 0.8·log(2)).
-- Hyperbola half-maximum: B(R=R_e) = k·R_e/(R_e + R_e) = k/2; algebraic.
+- Strict matching: tautological for a=1, b=1; confirm algebraically.
+- Generalised matching: compute via formula and via log-linear form; must agree to 1e-14.
+- VI feedback: compute from formula; check two limiting cases.
+- Melioration equilibrium: solve equal local rates algebraically → B₁/B₂ = λ₁/λ₂; verify numerically.
 
-#### K. R14 branch matrix
+### K. R14 branch matrix
 
 | Branch | Test |
 |---|---|
+| VI feedback formula | Two limit checks |
+| Equal local rates → matching | Algebraic derivation at λ1=2, λ2=1 |
 | Strict matching a=1, b=1 | B₁/B₂ = 2 |
-| Under-matching a<1 | B₁/B₂ = 1.2·2^0.8 |
-| Bias b≠1 | changes ratio |
-| Hyperbola half-max | B(R=R_e) = k/2 |
+| Generalised a<1 | B₁/B₂ < strict |
+| Hyperbola half-maximum | B(Re) = k/2 |
+| VR exclusive preference | Simulation k1=5, k2=10 |
+| Under-matching gap | a=0.8 vs a=1 at R1/R2=4 |
 | R₁≤0 → RangeError | R4 domain test |
 
 ---
 
 ## Status
 
-| Bench | Formulas | Data | Anchors |
+| Bench | Formulas | Data | Anchors v2 |
 |---|---|---|---|
-| mandelbrot | anchor derived, test planned | no external data (algebraic) | PASS (v1) |
-| lyapunov | anchor derived, test planned | r_∞ Feigenbaum 1978 cited, not fetched | PASS (v1) |
-| ising-scaling | anchor derived, test planned | T_c Onsager 1944 cited; U* Binder 1981 unverified | PASS (v1) |
-| phase-diagram | anchor derived, test planned | ΔH_vap NIST cited, not fetched | PASS (v1) |
-| mechanism-design | anchor derived, test planned | no external data (algebraic) | PASS (v1) |
-| bayesian-cognitive (Alt A) | anchor derived, test planned | Körding et al. 2007 cited, unverified | PASS (v1) |
-| matching-law (Alt B) | anchor derived, test planned | Herrnstein 1961; Baum 1974 cited, not fetched | PASS (v1) |
+| mandelbrot | anchor derived, verified | no external data (algebraic) | ✓ PASS |
+| lyapunov | anchor derived, verified | Feigenbaum 1978 cited, not fetched | ✓ PASS |
+| ising-scaling | anchor derived, verified | T_c Onsager 1944; U* Kamieniarz-Blöte 1993 — unverified | ✓ PASS |
+| clausius-clapeyron | anchor derived, verified | ΔH_vap NIST cited, not fetched — **UNVERIFIED** | ✓ PASS |
+| mechanism-design | anchor derived, verified | no external data (algebraic) | ✓ PASS |
+| bayesian-cognitive | anchor derived, verified | Körding et al. 2007 (last author: Shams) cited, not fetched | ✓ PASS |
+| matching-law | anchor derived, verified | Herrnstein 1961; Baum 1974; de Villiers & Herrnstein 1976 — cited, not fetched | ✓ PASS |
