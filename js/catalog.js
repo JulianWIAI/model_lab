@@ -422,6 +422,19 @@ export const catalog = [
             keywords: ['Hess', 'enthalpy', 'formation enthalpy', 'thermochemistry', 'combustion', 'Hess\'s law'],
             load: () => import('./benches/chemistry/thermodynamics/hess/HessBench.js').then((m) => m.HessBench),
           },
+          {
+            id: 'clausius-clapeyron',
+            navLabel: 'Clausius-Clapeyron',
+            level: 'university',
+            keywords: [
+              'Clausius-Clapeyron', 'vapour pressure', 'boiling point', 'enthalpy',
+              'vaporisation', 'phase transition', 'thermodynamics', 'RK4',
+            ],
+            load: () =>
+              import('./benches/chemistry/thermodynamics/clausius-clapeyron/ClausiusClapeyronBench.js').then(
+                (m) => m.ClausiusClapeyronBench,
+              ),
+          },
         ],
       },
       {

@@ -562,3 +562,10 @@ The kernel formula and all numerical values are identical; only the sign of the 
 - Onsager, L. (1944) *Phys Rev* 65:117 -- cited, not fetched.
 - Yang, C.N. (1952) *Phys Rev* 85:808 -- cited, not fetched.
 - Kamieniarz, G. & Blote, H.W.J. (1993) *J Phys A* 26:201 -- cited, not fetched, UNVERIFIED.
+
+### Clausius-Clapeyron
+- CC equation dP/dT = DH*P/(RT^2): anchor-derived. R = N_A*k_B identity (exact by 2019 SI).
+- DH_vap(water, 100 C) = 40660 J/mol: NIST Chemistry WebBook -- **UNVERIFIED** (fetch did not return vaporisation enthalpy; value cited from secondary sources).
+- R5 STOP note: NIST fetch attempted 2026-10-18; JANAFG and phase-change pages did not contain DH_vap directly. Value 40660 J/mol used but marked UNVERIFIED.
+- T_b = 373.15 K: steam tables convention. ITS-90 gives 373.124 K (footnote only).
+- Clausius, R. (1850) *Ann Phys* 155:500 -- cited, not fetched.

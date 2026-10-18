@@ -93,3 +93,26 @@ export const ISING_R13_PADD_GAP = 0.1;
 
 /** R13 open BC gap must exceed this */
 export const ISING_R13_OPEN_GAP = 0.05;
+
+// ── Clausius-Clapeyron: tolerances ───────────────────────────────────────────
+
+/** R = N_A * k_B identity check tolerance.
+ *  R_stored=8.314462618 is rounded to 9 sig figs from exact 8.31446261815324;
+ *  diff ~ 1.53e-10, so use 2e-10 as tolerance. */
+export const CC_R_IDENTITY_TOL = 2e-10;
+
+/** dP/dT at T_b tolerance (Pa/K) -- deterministic formula */
+export const CC_DPDT_TOL = 1e-3;
+
+/** P(363.15K) closed-form anchor value */
+export const CC_P363_ANCHOR = 70629.82041;
+
+/** P(363.15K) relative tolerance */
+export const CC_P363_REL_TOL = 1e-6;
+
+/** RK4 h-halving ratio range [lo, hi] (order 4 -> 2^4 = 16) */
+export const CC_RK4_RATIO_LO = 14;
+export const CC_RK4_RATIO_HI = 18;
+
+/** Round-trip T_b recovery tolerance (K) */
+export const CC_TB_RECOVERY_TOL = 0.001;
