@@ -717,6 +717,19 @@ export const catalog = [
         name: 'Evolution',
         benches: [
           {
+            id: 'neutral-theory',
+            navLabel: 'Neutral theory',
+            level: 'graduate',
+            keywords: [
+              'neutral theory', 'Wright-Fisher', 'genetic drift', 'fixation', 'loss',
+              'Kimura', 'diffusion approximation', 'Markov chain', 'allele frequency',
+            ],
+            load: () =>
+              import('./benches/biology/evolution/neutral-theory/NeutralTheoryBench.js').then(
+                (m) => m.NeutralTheoryBench,
+              ),
+          },
+          {
             id: 'selection',
             navLabel: 'Truncation selection',
             level: 'university',
