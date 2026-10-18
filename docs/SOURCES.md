@@ -580,3 +580,11 @@ The kernel formula and all numerical values are identical; only the sign of the 
 - First-price BNE b*(v) = v/2 + p*^2/(2v) for v >= p* (with reserve): cited (Myerson 1981).
 - Myerson, R.B. (1981) *Math OR* 6:58-73 -- cited, not fetched.
 - Bulow, J. & Klemperer, P. (1996) *Am Econ Rev* 86:180-194 -- cited, not fetched.
+
+### Bayesian Causal Inference
+- P(C=1|x1,x2) MVN formula: anchor-derived. Matches reviewer closed-form and trapezoidal quadrature to < 1e-9.
+- Reviewer formula P = r/(1+r) where r = (σ²+σs²)/√(σ⁴+2σ²σs²): anchor-derived for equal σ, x1=x2=0.
+- Precision-weighted fusion ŝ = Σ(xi/σi²) / Σ(1/σi² + 1/σs²): standard Bayesian result (textbook).
+- Separate estimate ŝ_i = xi·σs²/(σi²+σs²): standard regression to prior.
+- Asymptotic: 1-P ≈ √2·σ/σs for large σs: anchor-verified at σs=200 within 5%.
+- Körding KP, Beierholm U, Ma WJ, Quartz S, Tenenbaum JB, Shams L (2007) *PLOS ONE* 2(9):e943 -- cited, not fetched.

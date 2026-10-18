@@ -1410,6 +1410,19 @@ export const catalog = [
                        'epsilon-greedy', 'discount factor', 'tabular RL'],
             load: () => import('./benches/psychology/learning/reinforcement-learning/RLBench.js').then((m) => m.RLBench),
           },
+          {
+            id: 'bayesian-cognitive',
+            navLabel: 'Bayesian causal inference',
+            level: 'graduate',
+            keywords: [
+              'Bayesian', 'causal inference', 'multisensory', 'cue integration',
+              'precision weighting', 'common cause', 'model averaging',
+            ],
+            load: () =>
+              import('./benches/psychology/learning/bayesian-cognitive/BayesCognitiveBench.js').then(
+                (m) => m.BayesCognitiveBench,
+              ),
+          },
         ],
       },
     ],

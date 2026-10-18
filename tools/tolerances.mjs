@@ -139,3 +139,20 @@ export const MD_BK_GAP = 0.08;
 
 /** R13 wrong virtual value gap: correct reserve yields R=5/12, wrong yields R=0 */
 export const MD_R13_VV_GAP = 0.3;
+
+// ── Bayesian cognitive (causal inference): tolerances ──────────────────────
+
+/** MVN formula tolerance (deterministic, FP limit) */
+export const BC_MVN_TOL = 1e-10;
+
+/** Quadrature vs MVN agreement tolerance (trapezoidal, 10000 pts, range ±500) */
+export const BC_QUAD_TOL = 1e-9;
+
+/** Reviewer formula approximate value P(C=1|σ=1,σs=100,x1=x2=0) ≈ 0.9860 */
+export const BC_REVIEWER_APPROX = 0.9860;
+
+/** R13 gap: omitting prior precision from fused estimate (σs=100, x1=2,x2=3) */
+export const BC_R13_PRIOR_GAP = 1e-4;
+
+/** R13 gap: equal-weight vs precision-weighted fusion (σ1=1,σ2=3,x1=0,x2=5) */
+export const BC_R13_FUSION_GAP = 1.9;
