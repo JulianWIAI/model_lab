@@ -34,15 +34,32 @@ test('OR gate exact weight trace: w after mistakes 1,2,3', () => {
   assert.deepStrictEqual(m.trace[2], [1, 1, 1],  'w after mistake 3');
 });
 
-test('R13 wrong sign (w−y·x̃): w after mistake 1 = (−1,−1,1) not (1,1,−1)', () => {
-  // Mutation: w ← w − η·y·x̃ (wrong sign)
-  // After mistake 1: w_wrong = (−1,−1,1) vs correct (1,1,−1)
-  const gap = Math.max(
-    Math.abs(-1 - 1),   // w_wrong[0]=−1 vs correct=+1
-    Math.abs(-1 - 1),   // w_wrong[1]=−1 vs correct=+1
-    Math.abs( 1 - (-1)) // w_wrong[2]=+1 vs correct=−1
-  );
-  assert.ok(gap >= 2, `R13 wrong-sign gap = ${gap}`);
+test('R13 wrong sign (w−y·x̃): OR gate does not converge within 20 epochs', () => {
+  // Mutation: w ← w − η·y·x̃ (subtract instead of add).
+  // Implement directly without using PerceptronModel to test what the model rejects.
+  const data = [[-1,-1],[-1,1],[1,-1],[1,1]], labels = [-1,1,1,1];
+  const dAug = 3;
+  const w = [0, 0, 0];
+  let converged = false;
+  for (let ep = 0; ep < 20; ep++) {
+    let mistakes = 0;
+    for (let i = 0; i < data.length; i++) {
+      const x = [...data[i], 1.0];
+      const dot = x.reduce((s, xi, j) => s + w[j] * xi, 0);
+      const yhat = dot >= 0 ? 1 : -1;
+      if (yhat !== labels[i]) {
+        mistakes++;
+        for (let j = 0; j < dAug; j++) w[j] -= 1.0 * labels[i] * x[j]; // WRONG: subtract
+      }
+    }
+    if (mistakes === 0) { converged = true; break; }
+  }
+  assert.ok(!converged, 'R13 wrong-sign: wrong update rule must not converge within 20 epochs');
+  // The correct model (add) converges in 2 epochs; wrong model (subtract) does not in 20.
+  const mCorrect = new PerceptronModel();
+  mCorrect.train(data, labels);
+  assert.ok(mCorrect.converged && mCorrect.epochs === 2,
+    `Correct model converges in 2 epochs, wrong model in >20`);
 });
 
 test('sign(0) = +1: first mistake at index 0 (−1,−1,1 with label −1)', () => {

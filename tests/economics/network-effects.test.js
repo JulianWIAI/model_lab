@@ -96,7 +96,8 @@ test('Reed marginal(n=5) = 15', () => {
 });
 
 test('Reed marginal(n=1023) is finite', () => {
-  assert.ok(isFinite(Math.pow(2, 1023)), 'Reed n=1023 finite');
+  // Must call the model — previously tested Math.pow(2,1023) raw without invoking reedMarginal
+  assert.ok(isFinite(NetworkEffectsModel.reedMarginal(1023)), 'reedMarginal(1023) is finite');
 });
 
 test('Reed marginal throws RangeError for n ≥ 1024', () => {

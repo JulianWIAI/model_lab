@@ -95,12 +95,15 @@ test('R13 haploid (−2N instead of −4N): gap ≈ t_fix/2 > 40', () => {
     `R13 haploid gap = ${Math.abs(tf_diploid - tf_haploid)}`);
 });
 
-test('R13 fixation-prob=0 mutant: gap from u=p₀ > 0 (neutral allele u≠0)', () => {
-  // Mutation: fixation probability set to 0 (wrong: treats allele as lethal)
-  const u_correct = 0.1;  // neutral: u = p₀
-  const u_wrong   = 0;    // WRONG: allele cannot fix
+test('R13 fixation-prob=0 mutant: model.fixationProbability() = p₀ not 0', () => {
+  // Mutation: wrong model returns 0 for fixation probability (treats allele as lethal).
+  // The correct model returns p₀ = 0.1 (neutral allele); gap = 0.1 >> test tolerance.
+  const m = new NeutralTheoryModel({ N: 25, p0: 0.1 });
+  const u_correct = m.fixationProbability();  // must call the model
+  const u_wrong   = 0;                        // lethal-allele mutation
   assert.ok(Math.abs(u_correct - u_wrong) > 0.04,
     `R13 fp=0 gap = ${Math.abs(u_correct - u_wrong)}`);
+  assert.ok(Math.abs(u_correct - 0.1) < 1e-15, `model.fixationProbability() = ${u_correct}`);
 });
 
 // ── Fixation probability ───────────────────────────────────────────────────

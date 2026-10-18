@@ -90,11 +90,15 @@ test('wattersonEstimator(S=0, n=10) = 0', () => {
 
 // ── tajimaNumerator ───────────────────────────────────────────────────────
 
-test('tajimaNumerator(pi=0.04, S=10, n=10): under neutrality |D_num| > 0 when S≠θ·H_{n-1}', () => {
+test('tajimaNumerator(pi=0.04, S=10, n=10) ≈ −3.491 ±1e-10', () => {
   // Tajima numerator = π − S/H_{n-1}
-  // If π=0.04, S=10, n=10: S/H₉ ≈ 3.531 ≠ 0.04 so numerator ≠ 0
+  // H₉ = 1+½+…+1/9 ≈ 2.828968254; S/H₉ = 10/2.828968254 ≈ 3.531068254
+  // numerator = 0.04 − 3.531068254 ≈ −3.491068254
   const d = tajimaNumerator(0.04, 10, 10);
-  assert.ok(Math.abs(d) > 0, `tajima numerator should be nonzero when π ≠ S/H_{n-1}`);
+  const H9 = harmonicNumber(9);
+  const expected = 0.04 - 10 / H9;
+  assert.ok(Math.abs(d - expected) < 1e-10,
+    `tajima numerator = ${d}, expected ${expected}`);
 });
 
 test('tajimaNumerator(pi=S/H_{n-1}, S, n) = 0 exactly', () => {

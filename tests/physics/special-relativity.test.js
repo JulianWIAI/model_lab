@@ -201,3 +201,16 @@ test('SpecialRelativityModel throws RangeError for m0 ≤ 0', () => {
 test('SpecialRelativityModel throws RangeError for L0 ≤ 0', () => {
   assert.throws(() => new SpecialRelativityModel({ beta: 0.5, L0: 0 }), RangeError);
 });
+
+test('SpecialRelativityModel throws RangeError for dtProper < 0', () => {
+  assert.throws(() => new SpecialRelativityModel({ beta: 0.5, dtProper: -1e-6 }), RangeError);
+});
+
+test('lengthContraction() = L0/γ within 1e-12 relative', () => {
+  const m = new SpecialRelativityModel({ beta: 0.6, L0: 2.0 });
+  const Lc = m.lengthContraction();
+  // L = L₀/γ = L₀·√(1−β²) = 2·√(1−0.36) = 2·√0.64 = 2·0.8 = 1.6
+  const expected = 2.0 * Math.sqrt((1 - 0.6) * (1 + 0.6));
+  assert.ok(Math.abs(Lc - expected) < 1e-12 * expected,
+    `lengthContraction = ${Lc}, expected ${expected}`);
+});
