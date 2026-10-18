@@ -69,3 +69,27 @@ export const LYAPUNOV_QUAD_TOL = 1e-3;
 
 /** R13 cumulative vs average gap must exceed this */
 export const LYAPUNOV_R13_GAP = 100;
+
+// ── Ising scaling: tolerances ────────────────────────────────────────────────
+
+/** Exact L=4 enumeration tolerance (deterministic, FP limit) */
+export const ISING_EXACT_TOL = 1e-10;
+
+/** Yang formula tolerance (analytical, FP limit) */
+export const ISING_YANG_TOL = 1e-12;
+
+/** Anchor values for exact L=4 enumeration */
+export const ISING_L4_M_T25 = 0.7647123932;
+export const ISING_L4_U_T25 = 0.5815276591;
+export const ISING_L4_M_TC = 0.8438604448;
+export const ISING_L4_U_TC = 0.6171993184;
+
+/** Yang anchor values */
+export const ISING_YANG_M_T1 = 0.9992757519570612;
+export const ISING_YANG_M_T2 = 0.9113193778774960;
+
+/** R13 wrong p_add gap must exceed this */
+export const ISING_R13_PADD_GAP = 0.1;
+
+/** R13 open BC gap must exceed this */
+export const ISING_R13_OPEN_GAP = 0.05;

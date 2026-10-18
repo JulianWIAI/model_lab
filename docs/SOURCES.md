@@ -552,3 +552,13 @@ The kernel formula and all numerical values are identical; only the sign of the 
 - r=4 lambda=ln(2): cited (standard result, derivable from invariant measure dx/(pi*sqrt(x(1-x)))).
 - Quadrature integral_0^1 ln|4cos(pi*theta)| dtheta = ln(2): anchor-derived.
 - Benettin, G. et al. (1980) *Meccanica* 15:9-20 -- cited, not fetched.
+
+### Ising finite-size scaling
+- Exact L=4 enumeration (2^16 states): anchor-derived. Deterministic, no empirical constants.
+- T_c = 2/ln(1+sqrt(2)): anchor-derived from sinh(2K_c)=1 (Onsager 1944).
+- Yang magnetisation M(T) = (1 - sinh(2/T)^(-4))^(1/8): cited (Yang 1952, not fetched).
+- Binder cumulant U* ~ 0.61 at T_c: cited (Kamieniarz & Blote 1993, not fetched, UNVERIFIED).
+- Wolff cluster algorithm: anchor-derived (standard cluster MC method).
+- Onsager, L. (1944) *Phys Rev* 65:117 -- cited, not fetched.
+- Yang, C.N. (1952) *Phys Rev* 85:808 -- cited, not fetched.
+- Kamieniarz, G. & Blote, H.W.J. (1993) *J Phys A* 26:201 -- cited, not fetched, UNVERIFIED.

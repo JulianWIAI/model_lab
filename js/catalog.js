@@ -259,6 +259,19 @@ export const catalog = [
                 (m) => m.IsingBench,
               ),
           },
+          {
+            id: 'ising-scaling',
+            navLabel: 'Ising scaling',
+            level: 'graduate',
+            keywords: [
+              'Ising model', 'finite-size scaling', 'Wolff cluster', 'Binder cumulant',
+              'Yang magnetisation', 'critical exponent', 'Onsager', 'phase transition',
+            ],
+            load: () =>
+              import('./benches/physics/statistical-mechanics/ising-scaling/IsingScalingBench.js').then(
+                (m) => m.IsingScalingBench,
+              ),
+          },
         ],
       },
     ],
