@@ -155,6 +155,19 @@ export class MendelBench extends Bench {
       { key: 'df',     label: 'df' },
     ]);
     this.layout.setReadouts(this.readouts);
+
+    // Pre-compute initial cross so readouts show values on first render (avoids DASHES)
+    {
+      const offspring = this.model.simulateLitter();
+      const pq = this.model.punnettSquare();
+      const cats = pq.phenotypeRatios.map(r => r.label);
+      const counts = cats.map(() => 0);
+      offspring.forEach(o => { const idx = cats.indexOf(o.phenotype); if (idx >= 0) counts[idx]++; });
+      this._observed = counts;
+      const expected = pq.phenotypeRatios.map(r => r.p);
+      this._chiResult = this.model.chiSquare(counts, expected);
+      if (this._litterHint) this._litterHint.style.display = 'none';
+    }
   }
 
   update(_dt) { /* no time stepping needed */ }

@@ -5,6 +5,10 @@
  * Retrieved: 2024-01-01
  *
  * Units: SI base units (kg, m, s, A, K, mol, cd) unless noted.
+ *
+ * Note: h, e, k_B, N_A became exact by definition in the 2019 SI redefinition
+ * (effective 2019-05-20). Their numerical values match CODATA 2018 exactly
+ * since CODATA 2018 informed the 2019 redefinition. uncertainty: 0 is correct.
  */
 
 export const SOURCE = Object.freeze({

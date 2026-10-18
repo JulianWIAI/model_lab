@@ -16,6 +16,17 @@
  * Uses BINV exact sampler (sequential inversion) for 2N ≤ 200.
  * R4 limit: N > 100 (2N > 200) is not supported; use diffusion for large N.
  *
+ * Science limits (before numerical limits):
+ *   1. Constant population size (no demographic fluctuations).
+ *   2. No selection: all alleles have equal fitness.
+ *   3. No mutation: allele frequencies change only by drift.
+ *   4. Discrete non-overlapping generations.
+ *   5. Diploid organism: 2N gene copies per generation.
+ *
+ * Numerical limits:
+ *   6. Diffusion approximation: O(1/N) error in t_fix; accurate for N ≳ 50.
+ *   7. BINV sampler: exact for 2N ≤ 200; otherwise use normal approximation.
+ *
  * References:
  *   Kimura, M. (1968). Nature 217:624–626.
  *   Kimura, M. & Ohta, T. (1969). Genetics 61:763–771.

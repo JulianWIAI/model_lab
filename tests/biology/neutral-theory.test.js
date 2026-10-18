@@ -196,6 +196,93 @@ test('sampleBinomial PMF test: Binomial(20, 0.3) chi-square < 45.3 (df=20, α=0.
 
 // ── sampleBinomial: martingale test ──────────────────────────────────────
 
+// ── A3-7a: Log-log error slope over N=25,50,100 ────────────────────────────
+
+test('diffusion error vs N: log-log slope in [−1.2, −0.8] (1/N scaling)', () => {
+  // NOTE: solveWFMarkov(100, 20) works fine — the N>100 limit only applies to
+  // NeutralTheoryModel constructor (BINV sampler). Direct solver has no such limit.
+  const Ns = [25, 50, 100];
+  const slopes = [];
+  for (let i = 0; i < Ns.length - 1; i++) {
+    const N1 = Ns[i], N2 = Ns[i + 1];
+    const k1 = Math.round(0.2 * 2 * N1);  // k0 = 0.2 * 2N
+    const k2 = Math.round(0.2 * 2 * N2);
+    const diff1 = tFixDiffusion(k1 / (2 * N1), N1);
+    const diff2 = tFixDiffusion(k2 / (2 * N2), N2);
+    const exact1 = solveWFMarkov(N1, k1).t_fix;
+    const exact2 = solveWFMarkov(N2, k2).t_fix;
+    const err1 = Math.abs((diff1 - exact1) / exact1);
+    const err2 = Math.abs((diff2 - exact2) / exact2);
+    slopes.push(Math.log(err2 / err1) / Math.log(N2 / N1));
+  }
+  const avgSlope = slopes.reduce((a, b) => a + b, 0) / slopes.length;
+  assert.ok(avgSlope >= -1.2 && avgSlope <= -0.8, `log-log slope = ${avgSlope}, expected in [-1.2, -0.8]`);
+});
+
+// ── A3-7b: Fixation probability mutant (1/N) ──────────────────────────────
+
+test('R13 fixation-prob mutant (1/2N instead of p₀): gap > 0.04 at p₀=0.3, N=10', () => {
+  const m = new NeutralTheoryModel({ N: 10, p0: 0.3 });
+  const u_correct = m.fixationProbability();   // = p₀ = 0.3
+  const u_wrong   = 1 / (2 * 10);              // haploid-single-copy = 0.05
+  assert.ok(Math.abs(u_correct - u_wrong) > 0.04, `gap = ${Math.abs(u_correct - u_wrong)}`);
+  assert.ok(Math.abs(u_correct - 0.3) < 1e-15, `u = ${u_correct}`);
+});
+
+// NOTE (plan): The WF simulation at N=25 cannot resolve the diffusion approximation error.
+// At N=25, diffusion error ≈ 2.1% of t_fix ≈ 1.94 generations. The 4×SE of 20000 trials ≈ 4×0.68 ≈ 2.7.
+// So gap ≈ 1.94 < 4×SE ≈ 2.7: simulation alone cannot distinguish diffusion from exact at N=25.
+// Tests use the exact Markov chain directly (no simulation for this comparison).
+
+// NOTE: The N>100 RangeError applies only to NeutralTheoryModel constructor (which uses
+// sampleBinomial internally). solveWFMarkov(N, k0) has no such limit and works for any N.
+
+// ── A3-7c: Pooled chi-square at several (n,p) including p<0.01 ────────────
+
+test('sampleBinomial pooled chi-square at (n=20,p=0.3), (n=50,p=0.1), (n=100,p=0.005) — χ² < df*4', () => {
+  const rng = mulberry32(99);
+  const configs = [
+    { n: 20, p: 0.3 },
+    { n: 50, p: 0.1 },
+    { n: 100, p: 0.005 },
+  ];
+  for (const { n, p } of configs) {
+    const nTrials = 5000;
+    const counts = new Array(n + 1).fill(0);
+    for (let i = 0; i < nTrials; i++) counts[sampleBinomial(n, p, rng)]++;
+    // Compute expected PMF
+    const logFact = [0];
+    for (let i = 1; i <= n; i++) logFact.push(logFact[i - 1] + Math.log(i));
+    function binomPMF(k) {
+      if (p <= 0 && k > 0) return 0;
+      if (p >= 1 && k < n) return 0;
+      const lp = logFact[n] - logFact[k] - logFact[n - k] + k * Math.log(p) + (n - k) * Math.log(1 - p);
+      return Math.exp(lp);
+    }
+    // Pool bins with expected < 5
+    const pooled = { obs: [], exp: [] };
+    let obs_acc = 0, exp_acc = 0;
+    for (let k = 0; k <= n; k++) {
+      const exp = nTrials * binomPMF(k);
+      obs_acc += counts[k];
+      exp_acc += exp;
+      if (exp_acc >= 5 || k === n) {
+        pooled.obs.push(obs_acc);
+        pooled.exp.push(exp_acc);
+        obs_acc = 0; exp_acc = 0;
+      }
+    }
+    const df = pooled.obs.length - 1;
+    let chiSq = 0;
+    for (let i = 0; i < pooled.obs.length; i++) {
+      if (pooled.exp[i] > 0) chiSq += (pooled.obs[i] - pooled.exp[i]) ** 2 / pooled.exp[i];
+    }
+    // Assert χ² < df * 4 (conservative; approximately 0.001 critical for large df)
+    assert.ok(chiSq < Math.max(df * 4, 20),
+      `chi-square = ${chiSq.toFixed(2)}, threshold = ${Math.max(df * 4, 20)} (n=${n}, p=${p})`);
+  }
+});
+
 test('sampleBinomial martingale: E[k\'|k] = k within 4×SE for several (k,N) pairs', () => {
   // Under WF: E[next_k | k] = k (allele count is a martingale)
   const nTrials = 1000;

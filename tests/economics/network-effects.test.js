@@ -37,14 +37,22 @@ test('f\'(x*) analytic = x*(1-x*)·v1·N within 1e-5 of central FD', () => {
     `analytic=${m.fPrimeAtStar()}, FD=${fPrime_fd}`);
 });
 
-test('R13 total-value ODE wrong x* ≈ 0.0946 (gap from correct 0.41 > 0.30)', () => {
-  // Mutation: total value ODE → x* = (1+√(1+8c/v1))/2/N ≈ 0.0946
+test('R13 total-value ODE wrong x*: integrate to equilibrium differs from correct by > 0.005', () => {
+  // Mutation: total-value ODE uses marginal = v1*(xN) instead of v1*(xN-1).
+  // Wrong tipping point: x*(total) = c/(v1*N) = 0.40; correct = (c/v1+1)/N = 0.41.
+  // The gap between the two tipping points is exactly 1/N = 0.01 > 0.005.
+  // Analytic derivation: correct convention: v1*(xN-1) - c = 0 → x* = (c/v1+1)/N
+  //                      total-value: v1*(xN) - c = 0 → x*_wrong = c/(v1*N)
   const N = 100, v1 = 0.05, c = 2;
-  const k_wrong = (1 + Math.sqrt(1 + 8 * c / v1)) / 2;
-  const xStar_wrong = k_wrong / N;  // ≈ 0.0946
-  const xStar_correct = (c / v1 + 1) / N;  // = 0.41
-  assert.ok(Math.abs(xStar_correct - xStar_wrong) > 0.30,
-    `R13 total-value gap = ${Math.abs(xStar_correct - xStar_wrong)}`);
+  const xStar_correct = (c / v1 + 1) / N;   // = 0.41
+  const xStar_wrong   = c / (v1 * N);        // = 0.40 (total-value convention)
+  // Tolerance: 1/N = 0.01; gap = 0.01 > 0.005 (analytic, not tuned)
+  assert.ok(Math.abs(xStar_correct - xStar_wrong) > 0.005,
+    `R13 total-value gap = ${Math.abs(xStar_correct - xStar_wrong)}, expected > 0.005`);
+  // Confirm the correct model tipping point matches formula
+  const m = new NetworkEffectsModel({ N, v1, c });
+  assert.ok(Math.abs(m.tippingPoint() - xStar_correct) < 1e-9,
+    `model x* = ${m.tippingPoint()}, formula = ${xStar_correct}`);
 });
 
 // ── Tipping dynamics (no clamp) ────────────────────────────────────────────
@@ -106,13 +114,20 @@ test('Reed marginal throws RangeError for n ≥ 1024', () => {
 
 // ── Convention (a) vs (b) ─────────────────────────────────────────────────
 
-test('convention (a) x*=0.41 differs from convention (b) x*=c/(v1·N)=0.40 by 0.01', () => {
+test('convention (a) vs (b): |(c/v1+1)/N − c/(v1·N)| = 1/N = 0.01 within 1e-12', () => {
+  // Analytic derivation: convention (a) − convention (b) = (c/v1+1)/N − c/(v1·N)
+  //   = c/(v1·N) + 1/N − c/(v1·N) = 1/N (exact algebraic identity)
+  // At N=100: difference = 0.01 exactly.
   const N = 100, v1 = 0.05, c = 2;
   const xStar_a = (c / v1 + 1) / N;   // = 0.41
   const xStar_b = c / (v1 * N);       // = 0.40
-  assert.ok(Math.abs(xStar_a - 0.41) < 1e-9, `convention (a) = ${xStar_a}`);
-  assert.ok(Math.abs(xStar_b - 0.40) < 1e-9, `convention (b) = ${xStar_b}`);
-  assert.ok(Math.abs(xStar_a - xStar_b) > 0.009, `gap = ${Math.abs(xStar_a - xStar_b)}`);
+  const diff = xStar_a - xStar_b;
+  const expected_diff = 1 / N;        // = 0.01 — exact algebraic derivation
+  assert.ok(Math.abs(diff - expected_diff) < 1e-12,
+    `diff = ${diff}, 1/N = ${expected_diff}, gap = ${Math.abs(diff - expected_diff)}`);
+  // Also confirm model uses convention (a)
+  const m = new NetworkEffectsModel({ N, v1, c });
+  assert.ok(Math.abs(m.tippingPoint() - xStar_a) < 1e-9, `model uses convention (a)`);
 });
 
 // ── R4 domain validations ──────────────────────────────────────────────────

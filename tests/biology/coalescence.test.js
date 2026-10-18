@@ -145,14 +145,15 @@ test('CoalescenceModel.sdTMRCA() agrees with free function', () => {
 
 // ── R13 mutations ─────────────────────────────────────────────────────────
 
-test('R13 haploid coalescent: E[T_MRCA_wrong] = 1800 differs from diploid 3600 by > 4×SE=60.88', () => {
+test('R13 haploid coalescent: E[T_MRCA_wrong] = 1800 differs from diploid 3600 by 1800 (analytic)', () => {
   // Mutation: uses rate k(k-1)/(2Ne) instead of k(k-1)/(4Ne) (haploid)
   // E[T_MRCA_haploid] = 4·Ne·(1−1/n) / 2 = 1800
+  // Gap = 3600 − 1800 = 1800, an exact arithmetic result; tol = 1e-10 (deterministic arithmetic)
   const correct = expectedTMRCA(10, 1000);         // 3600
   const wrong   = 4 * 1000 * (1 - 1/10) / 2;      // 1800 — WRONG: haploid
   const gap     = Math.abs(correct - wrong);
-  const tol_4se = 60.88;
-  assert.ok(gap > tol_4se, `R13 haploid gap = ${gap} should > 4×SE = ${tol_4se}`);
+  const tol_analytic = 1e-10;
+  assert.ok(Math.abs(gap - 1800) < tol_analytic, `R13 haploid: gap = ${gap}, expected exactly 1800`);
 });
 
 test('R13 wrong SD: using only last E[T_k]² instead of sum — gap > 1000', () => {
@@ -163,13 +164,14 @@ test('R13 wrong SD: using only last E[T_k]² instead of sum — gap > 1000', () 
   assert.ok(gap > 100, `R13 SD gap = ${gap} should > 100`);
 });
 
-test('R13 missing 1/n term: E[T_MRCA_wrong] = 4·Ne instead of 4·Ne·(1−1/n) — gap = 400 > 60.88', () => {
+test('R13 missing 1/n term: E[T_MRCA_wrong] = 4·Ne = 4000 differs from 3600 by exactly 400 (analytic)', () => {
   // Mutation: missing the 1−1/n factor → 4·Ne = 4000 instead of 3600
+  // Gap = 4000 − 3600 = 400, exact arithmetic result; tol = 1e-10 (deterministic arithmetic)
   const correct = expectedTMRCA(10, 1000);         // 3600
   const wrong   = 4 * 1000;                        // 4000 — WRONG: missing 1/n
   const gap     = Math.abs(correct - wrong);
-  const tol_4se = 60.88;
-  assert.ok(gap > tol_4se, `R13 missing-1/n gap = ${gap} should > 4×SE = ${tol_4se}`);
+  const tol_analytic = 1e-10;
+  assert.ok(Math.abs(gap - 400) < tol_analytic, `R13 missing-1/n: gap = ${gap}, expected exactly 400`);
 });
 
 // ── R4 domain validations ─────────────────────────────────────────────────

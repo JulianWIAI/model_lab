@@ -10,6 +10,12 @@
  *
  * Scale invariance: η > 0 doesn't change the number of mistakes.
  *
+ * Science limits (before numerical limits):
+ *   1. Linear separability required: does not converge on XOR or non-separable data.
+ *   2. Single-layer: no hidden units; cannot learn nonlinear decision boundaries.
+ *   3. Batch-free: online (one-sample-at-a-time) update only.
+ *   4. Binary labels only: y ∈ {−1, +1}; no soft probabilities.
+ *
  * References:
  *   Rosenblatt, F. (1958). Psychological Review 65(6):386–408.
  *   Novikoff, A. B. J. (1962). Symposium on the Mathematical Theory of Automata.

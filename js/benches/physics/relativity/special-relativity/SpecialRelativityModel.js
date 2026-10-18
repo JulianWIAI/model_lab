@@ -13,6 +13,12 @@
  * Physical constants (js/data/constants.js, CODATA 2018):
  *   c₀ = 299 792 458 m/s (exact, SI definition)
  *   Muon τ₀ = 2.1969811×10⁻⁶ s (PDG 2022, cited not fetched)
+ *
+ * Science limits (before numerical limits):
+ *   1. Flat spacetime only: no gravity, no curved geometry (GR excluded).
+ *   2. Point particles: no spin, no internal structure.
+ *   3. Inertial frames only: no accelerating or rotating reference frames.
+ *   4. Classical fields: quantum effects (pair production, etc.) not modeled.
  */
 
 // c₀ = 299792458 m/s — exact by SI definition

@@ -4,11 +4,29 @@
  * Convention (a) — marginal benefit of joining = v₁·(n−1):
  *   dx/dt = x·(1−x)·[v₁·(x·N − 1) − c]
  *   x* = (c/v₁ + 1) / N               [tipping point, exact]
+ *   Note: for xN < 1 (less than one full other user), marginal benefit is negative.
+ *   This models the contact term x(1−x) = fraction of connections between
+ *   adopters and non-adopters.
  *
  * Alternative convention (b) — marginal benefit = v₁·n:
  *   x* = c / (v₁·N)
  *
+ * Difference: x*(a) − x*(b) = 1/N (exact algebraic identity).
+ *
  * This bench uses convention (a).
+ *
+ * Derive-it Step 2: dx/dt = x·(1−x)·[v₁(xN−1) − c].
+ *   The x(1−x) contact term is the fraction of connections between
+ *   adopters and non-adopters (mean-field network).
+ *
+ * Science limits (apply before numerical limits):
+ *   - Homogeneous users: all users identical (no heterogeneity in value or cost).
+ *   - Instantaneous adoption: no adjustment costs or delays.
+ *   - No saturation or churn: adoption rates symmetric in both directions.
+ *
+ * References (cited, not fetched):
+ *   - Metcalfe, B. (2013). "Metcalfe's Law after 40 Years of Ethernet." IEEE Computer 46(12):26–31.
+ *   - Reed, D. P. (2001). "The Law of the Pack." Harvard Business Review 79(2):23–24.
  *
  * Integration: RK4, no clamping (ODE dynamics keep x∈[0,1] near tipping).
  *

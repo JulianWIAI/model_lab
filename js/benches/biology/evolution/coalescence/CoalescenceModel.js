@@ -18,6 +18,12 @@
  *   3. S = Poisson(μ · total_branch_length)
  *   4. π = mean pairwise distance = (1/C(n,2)) Σ_{pairs} 2μ·T_{ij}
  *
+ * Science limits (before numerical limits):
+ *   1. No recombination: single non-recombining locus.
+ *   2. Infinite-sites model: each mutation hits a unique site.
+ *   3. Constant Ne: no population size changes or bottlenecks.
+ *   4. Diploid, non-overlapping generations.
+ *
  * References:
  *   Kingman, J. F. C. (1982). Stoch. Proc. Appl. 13:235–248.
  *   Watterson, G. A. (1975). Theor. Pop. Biol. 7:256–276.

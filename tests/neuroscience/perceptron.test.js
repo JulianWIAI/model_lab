@@ -202,6 +202,91 @@ test('OR data: x1 and x2 ranges are equal (equal aspect ratio)', () => {
   assert.strictEqual(xRange, yRange, `xRange=${xRange} ≠ yRange=${yRange}`);
 });
 
+// ── A3-1. MED-1: Novikoff bound — 1000 random separable datasets (seeded) ─
+
+function mulberry32(seed) {
+  return function() {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+test('Novikoff bound holds for 1000 random separable datasets (seeded, seed=42)', () => {
+  // seed=42, 1000 datasets, d=2, n=20 points, margin γ_min=0.1
+  // Generate random linearly separable data: w* = [1, 0], b* = 0; points with
+  // x1 ∈ [0.1, 1] for class +1, x1 ∈ [-1, -0.1] for class -1.
+  const rng = mulberry32(42);
+  let allPassed = true;
+  let passCount = 0;
+  for (let trial = 0; trial < 1000; trial++) {
+    const data = [], labels = [];
+    for (let i = 0; i < 10; i++) {
+      // class +1: x1 ∈ [0.1, 1], x2 random in [-1, 1]
+      data.push([0.1 + rng() * 0.9, rng() * 2 - 1]);
+      labels.push(1);
+      // class -1: x1 ∈ [-1, -0.1], x2 random
+      data.push([-0.1 - rng() * 0.9, rng() * 2 - 1]);
+      labels.push(-1);
+    }
+    // w* = [1, 0, 0] (bias=0), margin γ ≥ 0.1
+    const wStar = [1, 0, 0];
+    const bound = PerceptronModel.novikoffBound(data, labels, wStar);
+    const m = new PerceptronModel({ eta: 1.0, maxEpochs: 500 });
+    m.train(data, labels);
+    if (!m.converged || m.totalMistakes > bound) {
+      allPassed = false;
+      break;
+    }
+    passCount++;
+  }
+  assert.ok(allPassed, `Novikoff bound violated. Passed ${passCount}/1000 trials.`);
+
+  // Mutant check: Novikoff with wrong formula (use R² not (R/γ)²)
+  // For OR gate: R/γ = 3, bound = 9; wrong: R² = 3 (not 9)
+  // The correct bound (R/γ)² = 9 > wrong bound R² = 3 → different values
+  const correctBound = PerceptronModel.novikoffBound(orData, orLabels, [1,1,1]);
+  // R = max‖x̃‖ for OR gate; x̃=[−1,−1,1]→‖‖=√3; x̃=[1,1,1]→‖‖=√3; R=√3
+  // γ = min margin / ‖w*‖ with w*=[1,1,1], ‖w*‖=√3
+  // margins: y·(w*·x̃)/‖w*‖ for each point. At [-1,-1,1]: (−1)·(−1−1+1)/√3 = 1/√3
+  // R/γ = √3 / (1/√3) = 3, (R/γ)² = 9 ✓
+  assert.ok(Math.abs(correctBound - 9) < 1e-10, `(R/γ)² for OR = ${correctBound}, expected 9`);
+  // Wrong mutant (R² only): wrong = R² = 3 ≠ 9
+  const R2_wrong = 3;  // R²=3 (R=√3)
+  assert.ok(Math.abs(correctBound - R2_wrong) > 5, `mutant gap = ${Math.abs(correctBound - R2_wrong)}`);
+});
+
+// ── A3-6. XOR cycle distinct-state count ──────────────────────────────────
+// η-invariance note: holds only when w₀=0; with non-zero w₀, η scales update but not initial weights.
+
+test('XOR weight cycle: states.size - 1 ≤ 5 (initial + ≤4 cycle states)', () => {
+  // XOR with η=1, zero initial weights cycles through at most 4 distinct weight states.
+  // The Set contains: initial state + up to 4 cycle states before repeat.
+  const d = xorData[0].length + 1;
+  let w = new Array(d).fill(0);
+  const states = new Set();
+  states.add(JSON.stringify(w));
+  let cycleFound = false;
+  for (let ep = 0; ep < 200 && !cycleFound; ep++) {
+    for (let i = 0; i < xorData.length; i++) {
+      const x = [...xorData[i], 1.0];
+      const dot = x.reduce((s, xi, j) => s + w[j] * xi, 0);
+      const yhat = dot >= 0 ? 1 : -1;
+      if (yhat !== xorLabels[i]) {
+        for (let j = 0; j < d; j++) w[j] += xorLabels[i] * x[j];
+      }
+    }
+    const key = JSON.stringify(w);
+    if (states.has(key)) { cycleFound = true; break; }
+    states.add(key);
+  }
+  // The Set contains the initial [0,0,0] plus at most 4 unique cycle states
+  assert.ok(cycleFound, 'XOR must cycle');
+  // states.size - 1 = number of unique cycle states ≤ 4
+  assert.ok(states.size - 1 <= 5, `states.size-1=${states.size-1} > 5 (too many cycle states)`);
+});
+
 // ── R4 domain validations ──────────────────────────────────────────────────
 
 test('PerceptronModel throws RangeError for η ≤ 0', () => {

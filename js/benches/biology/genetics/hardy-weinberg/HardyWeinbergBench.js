@@ -182,6 +182,9 @@ export class HardyWeinbergBench extends Bench {
       { key: 'eq',   label: 'Equilibrium p' },
     ]);
     this.layout.setReadouts(this.readouts);
+
+    // Initial draw so readouts show values even when bench starts paused
+    this.draw();
   }
 
   update(_dt) {
