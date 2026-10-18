@@ -80,6 +80,26 @@ export const catalog = [
         ],
       },
       {
+        id: 'relativity',
+        name: 'Relativity',
+        benches: [
+          {
+            id: 'special-relativity',
+            navLabel: 'Special relativity',
+            level: 'university',
+            keywords: [
+              'special relativity', 'Lorentz factor', 'time dilation', 'length contraction',
+              'relativistic momentum', 'kinetic energy', 'velocity addition', 'rapidity',
+              'muon', 'Einstein', 'beta', 'gamma',
+            ],
+            load: () =>
+              import('./benches/physics/relativity/special-relativity/SpecialRelativityBench.js').then(
+                (m) => m.SpecialRelativityBench,
+              ),
+          },
+        ],
+      },
+      {
         id: 'particle-physics',
         name: 'Particle physics',
         benches: [
