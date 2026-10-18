@@ -1081,6 +1081,19 @@ export const catalog = [
         name: 'Markets',
         benches: [
           {
+            id: 'network-effects',
+            navLabel: 'Network effects',
+            level: 'intro',
+            keywords: [
+              'network effects', 'tipping point', 'adoption', 'Metcalfe', 'Reed', 'ODE',
+              'RK4', 'bifurcation', 'S-curve', 'marginal value', 'critical mass',
+            ],
+            load: () =>
+              import('./benches/economics/markets/network-effects/NetworkEffectsBench.js').then(
+                (m) => m.NetworkEffectsBench,
+              ),
+          },
+          {
             id: 'supply-demand',
             navLabel: 'Supply & demand',
             level: 'intro',
