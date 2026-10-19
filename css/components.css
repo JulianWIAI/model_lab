@@ -117,13 +117,22 @@ textarea {
 .star:active            { transform: scale(0.88); }
 .rating-caption, .rating-agg { margin: 0; }
 
-/* Language picker */
-.lang-picker {
-  font: inherit; font-size: 14px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--bg); color: var(--ink);
-  border-radius: 6px; padding: 5px 8px;
+/* Language picker — row of flag pills */
+.lang-picker { display: flex; gap: 4px; flex-wrap: wrap; }
+.lang-btn {
+  font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; line-height: 1;
+  border: 1px solid var(--line); background: var(--bg); color: var(--muted);
+  border-radius: 999px; padding: 4px 8px;
+  display: inline-flex; align-items: center; gap: 4px;
+  transition: border-color 0.1s, background 0.1s, color 0.1s;
 }
-.lang-picker:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang-btn:hover { border-color: var(--accent); color: var(--ink); }
+.lang-btn[aria-pressed="true"] {
+  background: var(--accent); border-color: var(--accent); color: var(--panel);
+}
+.lang-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang-flag { font-size: 15px; line-height: 1; }
+.lang-code { letter-spacing: 0.04em; }
 
 /* Loading state */
 .loading { font-size: 14px; color: var(--muted); padding: 24px; text-align: center; }
