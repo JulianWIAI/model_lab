@@ -1,5 +1,6 @@
 import { el } from './el.js';
 import { NotesBox } from './NotesBox.js';
+import { RatingWidget } from './RatingWidget.js';
 
 /**
  * Builds the standard page section every bench shares:
@@ -49,6 +50,7 @@ export class BenchLayout {
       info.derive && this.#collapsible('Derive it', this.#derive(info.derive)),
       info.research && this.#collapsible('Research it', this.#research(info.research)),
       this.#card('Your one-line explanation', notes.element),
+      this.#card('Rate this simulation', new RatingWidget({ benchId: meta.id }).element),
     ]);
 
     this.setFormula(info.formula || '');
