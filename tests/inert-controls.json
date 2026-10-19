@@ -18,5 +18,40 @@
     "bench": "mendel",
     "control": "Litter size",
     "reason": "slider only takes effect on next Cross button press; does not independently change readout or canvas"
+  },
+  {
+    "bench": "pharmacokinetics",
+    "control": "ka (1/h)",
+    "reason": "absorption rate constant ka only affects the oral route; the bench starts in IV mode (default) where ka has no effect on the model output"
+  },
+  {
+    "bench": "spectra",
+    "control": "3",
+    "reason": "n₂=3 is invalid when the series selector is in Brackett state (n₁=4); the harness leaves the bench in Brackett state after testing the series buttons; transitions require n₂ > n₁"
+  },
+  {
+    "bench": "spectra",
+    "control": "4",
+    "reason": "n₂=4 is invalid for Brackett series (n₁=4); transitions require n₂ > n₁; clicking has no effect on canvas or readout"
+  },
+  {
+    "bench": "spectra",
+    "control": "5",
+    "reason": "n₂=5 is the default Brackett transition (n₁+1=5); after the harness activates Brackett series, n₂=5 is already selected; clicking n₂=5 recomputes the identical wavelength — no canvas or readout change"
+  },
+  {
+    "bench": "rescorla-wagner",
+    "control": "α_B",
+    "reason": "αB (salience of CS_B) has no effect in the default Acquisition scenario where only CS_A is present; αB only matters in compound scenarios (Blocking, Overshadow, etc.)"
+  },
+  {
+    "bench": "rescorla-wagner",
+    "control": "Blocking",
+    "reason": "Blocking scenario correctly results in V_B ≈ 0 (B learns nothing because V_A already predicts λ); this matches the Acquisition baseline (B absent, V_B = 0); both scenarios yield identical readout values (V_A ≈ 1.0000, V_B ≈ 0.0000) at default parameters"
+  },
+  {
+    "bench": "lyapunov",
+    "control": "x_0",
+    "reason": "Lyapunov exponent is an attractor property; after the 500-step transient burn-in in the Benettin algorithm, the exponent is independent of initial condition x_0 for ergodic orbits; changing x_0 does not alter λ or the sweep canvas"
   }
 ]

@@ -87,6 +87,7 @@ export class GibbsBench extends Bench {
         } else {
           this.layout.setStageNote('');
         }
+        this.draw();
       },
     }));
 
@@ -123,6 +124,7 @@ export class GibbsBench extends Bench {
     }));
 
     this.readouts = new ReadoutPanel([
+      { key: 'preset', label: 'Preset' },
       { key: 'dG',   label: 'ΔG at cursor' },
       { key: 'K',    label: 'K at cursor' },
       { key: 'Tstar', label: 'T* (ΔG=0)' },
@@ -138,6 +140,7 @@ export class GibbsBench extends Bench {
     const dG = this.model.deltaG(this._Tcursor);
     const K  = this.model.K(this._Tcursor);
     const T0 = this.model.crossoverT;
+    this.readouts.set('preset', this._preset);
     this.readouts.set('dG',   `${(dG / 1000).toFixed(2)} kJ/mol`);
     this.readouts.set('K',    K.toExponential(3));
     this.readouts.set('Tstar', T0 !== null ? `${T0.toFixed(1)} K` : 'n/a');

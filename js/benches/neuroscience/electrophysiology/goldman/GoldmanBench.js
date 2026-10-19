@@ -61,6 +61,7 @@ export class GoldmanBench extends Bench {
   build() {
     this.model = new GoldmanModel();
     this.ghkView = new GoldmanView(this.view);
+    this._preset = 'rest';
     this.layout.setStageNote('Squid giant axon, 20 °C (Hodgkin & Katz 1949)');
 
     // ── Preset buttons ──
@@ -75,6 +76,7 @@ export class GoldmanBench extends Bench {
       ],
       value: 'rest',
       onChange: (v) => {
+        this._preset = v;
         if (v === 'rest') {
           Object.assign(this.model, { ...SQUID_AXON, ...SQUID_AXON_REST, T: 293.15 });
           this._pNaSlider.setValue(this.model.PNa);
@@ -93,6 +95,7 @@ export class GoldmanBench extends Bench {
         } else {
           this.layout.setStageNote('');
         }
+        this.draw();
       },
     }));
 
@@ -119,6 +122,7 @@ export class GoldmanBench extends Bench {
 
     // ── Readouts ──
     this.readouts = new ReadoutPanel([
+      { key: 'preset', label: 'Preset' },
       { key: 'vm',  label: 'V_m' },
       { key: 'ek',  label: 'E_K' },
       { key: 'ena', label: 'E_Na' },
@@ -132,6 +136,7 @@ export class GoldmanBench extends Bench {
   draw() {
     this.ghkView.draw(this.model);
     const { EK, ENa, ECl } = this.model.nernstPotentials;
+    this.readouts.set('preset', this._preset);
     this.readouts.set('vm',  `${this.model.Vm.toFixed(1)} mV`);
     this.readouts.set('ek',  `${EK.toFixed(1)} mV`);
     this.readouts.set('ena', `${ENa.toFixed(1)} mV`);

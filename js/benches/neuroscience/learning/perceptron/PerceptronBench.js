@@ -46,6 +46,7 @@ export class PerceptronBench extends Bench {
 
     this.readouts = new ReadoutPanel([
       { key: 'dataset',    label: 'dataset' },
+      { key: 'eta',        label: 'η' },
       { key: 'converged',  label: 'converged' },
       { key: 'epochs',     label: 'epochs' },
       { key: 'mistakes',   label: 'mistakes' },
@@ -74,6 +75,7 @@ export class PerceptronBench extends Bench {
   draw() {
     this.pView.draw(this.model, this._data, this._labels);
     this.readouts.set('dataset',   this._datasetKey);
+    this.readouts.set('eta',       this.model.eta.toFixed(1));
     this.readouts.set('converged', String(this.model.converged));
     this.readouts.set('epochs',    String(this.model.epochs));
     this.readouts.set('mistakes',  String(this.model.totalMistakes));

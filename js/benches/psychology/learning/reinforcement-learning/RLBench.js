@@ -133,6 +133,9 @@ export class RLBench extends Bench {
       { key: 'V2',       label: 'V*(state 2)' },
       { key: 'prefer',   label: 'Preferred terminal' },
       { key: 'gammastar', label: 'γ* threshold' },
+      { key: 'gamma',    label: 'γ' },
+      { key: 'alpha',    label: 'α' },
+      { key: 'epsilon',  label: 'ε' },
     ]);
     this.layout.setReadouts(this._readouts);
   }
@@ -182,5 +185,8 @@ export class RLBench extends Bench {
     this._readouts.set('V2',        (V2 != null ? V2.toFixed(4) : '–'));
     this._readouts.set('prefer',    prefer);
     this._readouts.set('gammastar', GAMMA_STAR.toFixed(4));
+    this._readouts.set('gamma',     this._gamma.toFixed(2));
+    this._readouts.set('alpha',     this._alpha.toFixed(2));
+    this._readouts.set('epsilon',   this._epsilon.toFixed(2));
   }
 }

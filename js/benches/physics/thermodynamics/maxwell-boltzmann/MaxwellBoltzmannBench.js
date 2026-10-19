@@ -94,8 +94,8 @@ export class MaxwellBoltzmannBench extends Bench {
     this.layout.addControl(new ToggleButton({
       id: this.controlId('compare'),
       label: 'Compare with T/2',
-      value: false,
-      onChange: (on) => {
+      pressed: false,
+      onToggle: (on) => {
         if (on) {
           this.mbView.compareModel = new MaxwellBoltzmannModel({
             M: this.model.M,
@@ -104,6 +104,7 @@ export class MaxwellBoltzmannBench extends Bench {
         } else {
           this.mbView.compareModel = null;
         }
+        this.draw();
       },
     }));
 

@@ -92,6 +92,7 @@ export class HillBindingBench extends Bench {
           this.hillView.showMb = false;
           this.layout.setStageNote('');
         }
+        this.draw();
       },
     }));
 
@@ -131,6 +132,7 @@ export class HillBindingBench extends Bench {
     }));
 
     this.readouts = new ReadoutPanel([
+      { key: 'preset', label: 'Preset' },
       { key: 'theta', label: 'θ at cursor' },
       { key: 'p50',   label: 'P50' },
       { key: 'n',     label: 'n (Hill)' },
@@ -143,6 +145,7 @@ export class HillBindingBench extends Bench {
 
   draw() {
     this.hillView.draw(this.model, this._cursorPO2);
+    this.readouts.set('preset', this._preset);
     this.readouts.set('theta', this.model.theta(this._cursorPO2).toFixed(4));
     this.readouts.set('p50',   `${this.model.P50.toFixed(1)} mmHg`);
     this.readouts.set('n',     this.model.n.toFixed(1));

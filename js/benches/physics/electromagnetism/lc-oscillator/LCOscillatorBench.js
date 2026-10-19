@@ -91,7 +91,7 @@ export class LCOscillatorBench extends Bench {
         { label: 'Frequency response', value: 'frequency response' },
       ],
       value: 'step response',
-      onChange: (v) => { this._mode = v; },
+      onChange: (v) => { this._mode = v; this.draw(); },
     }));
 
     // ── R slider: 1–100 Ω ──
@@ -126,6 +126,7 @@ export class LCOscillatorBench extends Bench {
 
     // ── Readouts ──
     this.readouts = new ReadoutPanel([
+      { key: 'mode',   label: 'View' },
       { key: 'alpha',  label: 'α' },
       { key: 'omega0', label: 'ω₀' },
       { key: 'Q',      label: 'Q' },
@@ -148,6 +149,7 @@ export class LCOscillatorBench extends Bench {
     this.lcView.draw(m, tMax, this._V0);
 
     // Readouts — guard all nullable values
+    this.readouts.set('mode',   this._mode);
     this.readouts.set('alpha',  a.toExponential(3) + ' rad/s');
     this.readouts.set('omega0', w0.toExponential(3) + ' rad/s');
     this.readouts.set('Q',      m.Q().toFixed(3));

@@ -101,8 +101,8 @@ export class MechanismsBench extends Bench {
     this.layout.addControl(new ToggleButton({
       id: this.controlId('ssa'),
       label: 'Show SSA for [B]',
-      value: false,
-      onChange: (v) => { this.mechView.showSsa = v; },
+      pressed: false,
+      onToggle: (v) => { this.mechView.showSsa = v; this.draw(); },
     }));
 
     this.readouts = new ReadoutPanel([
