@@ -131,25 +131,39 @@ export class App {
   }
 
   /**
-   * Chips grouped under field headings for the current subject.
-   * Each chip carries a small level badge.
+   * Accordion: one <details> per field, auto-open when it contains the active bench.
+   * Each bench is a full-width button with a level badge on the right.
    */
   #buildBenchNav(subject, activeId) {
-    const children = [];
-    for (const field of subject.fields) {
-      children.push(el('p', { class: 'field-heading', text: field.name }));
-      for (const entry of field.benches) {
-        const badge = el('span', { class: `level-badge level-${entry.level}`, text: levelLabel(entry.level) });
+    const groups = subject.fields.map((field) => {
+      const hasActive = field.benches.some((e) => e.id === activeId);
+
+      const chips = field.benches.map((entry) => {
+        const badge = el('span', {
+          class: `level-badge level-${entry.level}`,
+          text: levelLabel(entry.level),
+        });
         const chip = el('button', {
           type: 'button',
+          class: 'bench-chip',
           'aria-current': String(entry.id === activeId),
           onClick: () => this.open({ subject: subject.id, bench: entry.id }),
         });
-        chip.append(document.createTextNode(entry.navLabel + ' '), badge);
-        children.push(chip);
-      }
-    }
-    this.benchNav.replaceChildren(...children);
+        chip.append(document.createTextNode(entry.navLabel), badge);
+        return chip;
+      });
+
+      const count = el('span', { class: 'field-count', text: String(field.benches.length) });
+      const summary = el('summary', {});
+      summary.append(document.createTextNode(field.name), count);
+
+      const details = el('details', { class: 'field-group' });
+      if (hasActive) details.setAttribute('open', '');
+      details.append(summary, el('div', { class: 'field-benches' }, chips));
+      return details;
+    });
+
+    this.benchNav.replaceChildren(...groups);
   }
 
   /** Builds a flat list of all bench entries with their subject/field context for search. */

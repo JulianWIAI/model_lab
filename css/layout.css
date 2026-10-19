@@ -1,4 +1,4 @@
-/* Page layout: header, subject tabs, simulation chips and the two-column bench. */
+/* Page layout: header, sidebar navigation, and two-column bench. */
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -10,45 +10,129 @@ body {
   font-family: var(--f-body);
   font-size: 15px;
   line-height: 1.55;
-  /* Side gutter that also clears phone notches */
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 20px 48px;
 }
 
-.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 
-/* Header */
-.site-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.site-header {
+  display: flex; flex-wrap: wrap; align-items: end;
+  justify-content: space-between; gap: 12px 24px;
+}
 .site-header h1 {
-  font-family: var(--f-display); font-weight: 700; font-size: clamp(28px, 4vw, 40px);
+  font-family: var(--f-display); font-weight: 700;
+  font-size: clamp(26px, 3.5vw, 38px);
   line-height: 1.05; margin: 0; letter-spacing: -0.01em;
 }
-.lede { margin: 6px 0 0; color: var(--muted); max-width: 64ch; }
+.lede { margin: 6px 0 0; color: var(--muted); max-width: 64ch; font-size: 14px; }
 .header-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 @media (max-width: 700px) { .header-side { align-items: flex-start; } }
 
-/* Subject tabs */
-.subject-nav { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+/* ── App body: sidebar + main ────────────────────────────────────────────── */
+.app-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .app-body { grid-template-columns: 1fr; }
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.sidebar {
+  position: sticky;
+  top: 20px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+/* Keep search results inside the sidebar's stacking context */
+.sidebar .search-wrap { position: relative; }
+
+/* ── Subject nav: vertical list of subject buttons ───────────────────────── */
+.subject-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
 .subject-nav button {
-  font: inherit; font-family: var(--f-display); font-weight: 500; font-size: 16px;
-  background: none; border: 0; color: var(--muted); cursor: pointer; white-space: nowrap;
-  padding: 10px 14px; border-bottom: 2px solid transparent;
+  font: inherit; font-family: var(--f-display); font-weight: 500; font-size: 14px;
+  background: none; border: none; border-radius: 7px;
+  color: var(--muted); cursor: pointer;
+  padding: 7px 10px; text-align: left; white-space: nowrap;
 }
-.subject-nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-
-/* Simulation chips inside a subject */
-.bench-nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.bench-nav .field-heading { flex: 0 0 100%; margin: 4px 0 0; } /* full-width row before each field's chips */
-.bench-nav button {
-  font: inherit; font-size: 14px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
-  border-radius: 999px; padding: 4px 12px;
+.subject-nav button:hover { background: var(--panel); color: var(--ink); }
+.subject-nav button[aria-selected="true"] {
+  background: var(--accent-soft); color: var(--accent); font-weight: 600;
 }
-.bench-nav button[aria-current="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
 
-/* Bench: live model on the left, controls and explanations on the right */
-.bench { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+/* ── Bench nav: accordion of field groups ────────────────────────────────── */
+.bench-nav { display: flex; flex-direction: column; gap: 2px; }
+
+/* Field group = <details> */
+.field-group { }
+.field-group summary {
+  list-style: none; cursor: pointer; user-select: none;
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 7px;
+  font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--muted); font-weight: 600;
+}
+.field-group summary::-webkit-details-marker { display: none; }
+.field-group summary::before {
+  content: '›'; font-size: 14px; line-height: 1; color: var(--muted);
+  transition: transform 0.12s;
+  flex-shrink: 0;
+}
+.field-group[open] > summary::before { transform: rotate(90deg); }
+.field-group summary:hover { background: var(--panel); color: var(--ink); }
+.field-group summary:hover::before { color: var(--ink); }
+
+.field-count {
+  margin-left: auto;
+  font-size: 10px; font-weight: 500;
+  background: var(--line); color: var(--muted);
+  border-radius: 999px; padding: 1px 6px; letter-spacing: 0;
+}
+
+.field-benches {
+  display: flex; flex-direction: column; gap: 1px;
+  padding: 2px 0 4px 16px;
+}
+
+/* Individual bench button */
+.bench-chip {
+  font: inherit; font-size: 13px; cursor: pointer; text-align: left;
+  border: none; background: none; color: var(--ink);
+  border-radius: 6px; padding: 5px 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  width: 100%;
+}
+.bench-chip:hover { background: var(--panel); }
+.bench-chip[aria-current="true"] {
+  background: var(--accent-soft); color: var(--accent);
+}
+.bench-chip[aria-current="true"] .level-badge {
+  opacity: 0.85;
+}
+
+/* ── Bench: live model left, controls right ──────────────────────────────── */
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
 @media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr); } }
 
 .stage {
