@@ -1,4 +1,5 @@
 import { storage } from '../core/Storage.js';
+import { t } from '../i18n.js';
 
 /** The three theme modes, in the order the button cycles through them. */
 const MODES = ['system', 'light', 'dark'];
@@ -26,6 +27,6 @@ export class ThemeToggle {
     const root = document.documentElement;
     if (this.mode === 'system') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', this.mode);
-    this.button.textContent = `Theme: ${this.mode}`;
+    this.button.textContent = `${t('themeLabel')}: ${t('theme' + this.mode[0].toUpperCase() + this.mode.slice(1))}`;
   }
 }

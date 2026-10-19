@@ -1,9 +1,15 @@
 import { Router } from './Router.js';
 import { storage } from './Storage.js';
 import { el } from '../ui/el.js';
+import { t } from '../i18n.js';
 
 /** Human-readable badge text for each level value. */
-const LEVEL_LABEL = { intro: 'Intro', university: 'University', graduate: 'Graduate' };
+function levelLabel(level) {
+  if (level === 'intro')      return t('levelIntro');
+  if (level === 'university') return t('levelUniversity');
+  if (level === 'graduate')   return t('levelGraduate');
+  return level;
+}
 
 /**
  * Runs the whole lab: builds the subject tabs and simulation chips,
@@ -38,7 +44,7 @@ export class App {
     this.lastTime = null;
     this.subjectButtons = new Map();
     /** Loading sentinel element shown while a bench module is fetching */
-    this.loadingEl = el('p', { class: 'loading', text: 'Loading…', hidden: true });
+    this.loadingEl = el('p', { class: 'loading', text: t('loading'), hidden: true });
     this.root.prepend(this.loadingEl);
     this.searchInput = searchInput ?? null;
     this.searchResultsEl = searchResults ?? null;
@@ -133,7 +139,7 @@ export class App {
     for (const field of subject.fields) {
       children.push(el('p', { class: 'field-heading', text: field.name }));
       for (const entry of field.benches) {
-        const badge = el('span', { class: `level-badge level-${entry.level}`, text: LEVEL_LABEL[entry.level] ?? entry.level });
+        const badge = el('span', { class: `level-badge level-${entry.level}`, text: levelLabel(entry.level) });
         const chip = el('button', {
           type: 'button',
           'aria-current': String(entry.id === activeId),

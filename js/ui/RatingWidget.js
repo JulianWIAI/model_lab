@@ -1,7 +1,6 @@
 import { el } from './el.js';
 import { storage } from '../core/Storage.js';
-
-const LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+import { t, tf } from '../i18n.js';
 
 /**
  * Five-star rating widget.
@@ -78,11 +77,11 @@ export class RatingWidget {
     });
 
     if (this._hovered) {
-      this._caption.textContent = LABELS[this._hovered];
+      this._caption.textContent = t('ratingLabels')[this._hovered] ?? '';
     } else if (this._stored) {
-      this._caption.textContent = `Your rating: ${this._stored} ★ · Saved in this browser only.`;
+      this._caption.textContent = tf('yourRating', { n: this._stored });
     } else {
-      this._caption.textContent = 'Click a star to rate';
+      this._caption.textContent = t('clickToRate');
     }
   }
 

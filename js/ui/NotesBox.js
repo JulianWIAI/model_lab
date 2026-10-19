@@ -1,5 +1,6 @@
 import { el } from './el.js';
 import { storage } from '../core/Storage.js';
+import { t } from '../i18n.js';
 
 /**
  * A text box for the "explain it in one line" step.
@@ -17,6 +18,6 @@ export class NotesBox {
     this.textarea.value = storage.get(storageKey, '');
     this.textarea.addEventListener('input', () => storage.set(storageKey, this.textarea.value));
 
-    this.element = el('div', {}, [this.textarea, el('p', { class: 'hint', text: 'Saved in this browser only.' })]);
+    this.element = el('div', {}, [this.textarea, el('p', { class: 'hint', text: t('savedBrowser') })]);
   }
 }

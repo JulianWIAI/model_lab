@@ -5,8 +5,12 @@
 import { App } from './core/App.js';
 import { catalog } from './catalog.js';
 import { ThemeToggle } from './ui/ThemeToggle.js';
+import { LangPicker } from './ui/LangPicker.js';
+import { applyStaticTranslations } from './i18n.js';
 
 new ThemeToggle(document.getElementById('theme-toggle'));
+new LangPicker(document.getElementById('lang-picker'));
+applyStaticTranslations();
 
 const app = new App({
   catalog,

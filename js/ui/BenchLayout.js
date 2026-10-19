@@ -1,6 +1,7 @@
 import { el } from './el.js';
 import { NotesBox } from './NotesBox.js';
 import { RatingWidget } from './RatingWidget.js';
+import { t } from '../i18n.js';
 
 /**
  * Builds the standard page section every bench shares:
@@ -38,19 +39,19 @@ export class BenchLayout {
     const notes = new NotesBox({
       id: `${meta.id}-notes`,
       storageKey: `notes:${meta.id}`,
-      placeholder: info.notePlaceholder || 'In one sentence: what happened, and why?',
+      placeholder: info.notePlaceholder || t('notePlaceholder'),
     });
 
     const side = el('div', { class: 'side' }, [
-      this.#card('Controls', this.controls),
-      this.#card('Formula', this.formulaEl),
-      info.predict && this.#card('Predict first', this.#list(info.predict, 'ul'), 'predict'),
-      info.breaks && this.#card('Where it breaks', info.breaks.map((t) => el('p', { text: t }))),
-      meta.related?.length && this.#card('Related simulations', this.#related(meta.related)),
-      info.derive && this.#collapsible('Derive it', this.#derive(info.derive)),
-      info.research && this.#collapsible('Research it', this.#research(info.research)),
-      this.#card('Your one-line explanation', notes.element),
-      this.#card('Rate this simulation', new RatingWidget({ benchId: meta.id }).element),
+      this.#card(t('controls'), this.controls),
+      this.#card(t('formula'), this.formulaEl),
+      info.predict && this.#card(t('predictFirst'), this.#list(info.predict, 'ul'), 'predict'),
+      info.breaks && this.#card(t('whereItBreaks'), info.breaks.map((s) => el('p', { text: s }))),
+      meta.related?.length && this.#card(t('relatedSims'), this.#related(meta.related)),
+      info.derive && this.#collapsible(t('deriveIt'), this.#derive(info.derive)),
+      info.research && this.#collapsible(t('researchIt'), this.#research(info.research)),
+      this.#card(t('yourExplanation'), notes.element),
+      this.#card(t('rateThis'), new RatingWidget({ benchId: meta.id }).element),
     ]);
 
     this.setFormula(info.formula || '');

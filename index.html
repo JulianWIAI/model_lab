@@ -4,6 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Model Lab</title>
+  <script>
+    // Apply saved language before first paint to avoid a flash of English.
+    (function () {
+      try {
+        var lang = localStorage.getItem('model-lab:lang');
+        if (lang) document.documentElement.lang = lang;
+      } catch (e) {}
+    })();
+  </script>
   <meta name="description" content="Interactive science simulations you can push until they break: physics, chemistry, biology, neuroscience, math and economics.">
 
   <!-- Fonts: a display face for headings, a sans for text, a mono for numbers -->
@@ -28,6 +37,7 @@
           <span><b>1</b>Predict</span><span><b>2</b>Run</span><span><b>3</b>Break it</span><span><b>4</b>Explain</span>
         </div>
         <button id="theme-toggle" class="btn" type="button">Theme: system</button>
+        <select id="lang-picker" class="lang-picker"></select>
       </div>
     </header>
 
