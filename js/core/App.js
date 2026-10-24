@@ -1,7 +1,7 @@
 import { Router } from './Router.js';
 import { storage } from './Storage.js';
 import { el } from '../ui/el.js';
-import { t } from '../i18n.js';
+import { t, tNav } from '../i18n.js';
 
 /** Human-readable badge text for each level value. */
 function levelLabel(level) {
@@ -122,7 +122,7 @@ export class App {
       const button = el('button', {
         type: 'button',
         role: 'tab',
-        text: subject.name,
+        text: tNav('subjectNames', subject.id, subject.name),
         onClick: () => this.open({ subject: subject.id }),
       });
       this.subjectButtons.set(subject.id, button);
@@ -155,7 +155,7 @@ export class App {
 
       const count = el('span', { class: 'field-count', text: String(field.benches.length) });
       const summary = el('summary', {});
-      summary.append(document.createTextNode(field.name), count);
+      summary.append(document.createTextNode(tNav('fieldNames', field.id, field.name)), count);
 
       const details = el('details', { class: 'field-group' });
       if (hasActive) details.setAttribute('open', '');

@@ -1,7 +1,8 @@
 import { el } from './el.js';
 import { NotesBox } from './NotesBox.js';
 import { RatingWidget } from './RatingWidget.js';
-import { t } from '../i18n.js';
+import { t, getLanguage } from '../i18n.js';
+import { getBenchTranslation } from '../i18n/bench-translations.js';
 
 /**
  * Builds the standard page section every bench shares:
@@ -19,6 +20,18 @@ export class BenchLayout {
    * @param {object} info  the bench's static info (texts for the cards)
    */
   constructor(container, meta, info) {
+    // Merge any available translation over the English info
+    const tr = getBenchTranslation(meta.id, getLanguage());
+    const predict      = tr?.predict      ?? info.predict;
+    const breaks       = tr?.breaks       ?? info.breaks;
+    const derive       = tr && info.derive
+      ? info.derive.map((step, i) => ({ ...step, text: tr.derive?.[i] ?? step.text }))
+      : info.derive;
+    const research     = tr?.research
+      ? { ...info.research, questions: tr.research.questions ?? info.research?.questions, challenge: tr.research.challenge ?? info.research?.challenge }
+      : info.research;
+    const notePh       = tr?.notePlaceholder ?? info.notePlaceholder ?? t('notePlaceholder');
+
     // Left column
     this.actions = el('div', { class: 'row' });
     this.canvas = el('canvas', { 'aria-label': meta.canvasLabel || meta.title, role: 'img' });
@@ -39,17 +52,17 @@ export class BenchLayout {
     const notes = new NotesBox({
       id: `${meta.id}-notes`,
       storageKey: `notes:${meta.id}`,
-      placeholder: info.notePlaceholder || t('notePlaceholder'),
+      placeholder: notePh,
     });
 
     const side = el('div', { class: 'side' }, [
       this.#card(t('controls'), this.controls),
       this.#card(t('formula'), this.formulaEl),
-      info.predict && this.#card(t('predictFirst'), this.#list(info.predict, 'ul'), 'predict'),
-      info.breaks && this.#card(t('whereItBreaks'), info.breaks.map((s) => el('p', { text: s }))),
+      predict  && this.#card(t('predictFirst'), this.#list(predict, 'ul'), 'predict'),
+      breaks   && this.#card(t('whereItBreaks'), breaks.map((s) => el('p', { text: s }))),
       meta.related?.length && this.#card(t('relatedSims'), this.#related(meta.related)),
-      info.derive && this.#collapsible(t('deriveIt'), this.#derive(info.derive)),
-      info.research && this.#collapsible(t('researchIt'), this.#research(info.research)),
+      derive   && this.#collapsible(t('deriveIt'), this.#derive(derive)),
+      research && this.#collapsible(t('researchIt'), this.#research(research)),
       this.#card(t('yourExplanation'), notes.element),
       this.#card(t('rateThis'), new RatingWidget({ benchId: meta.id }).element),
     ]);
@@ -146,10 +159,10 @@ export class BenchLayout {
     const parts = [];
     if (questions.length) parts.push(this.#list(questions, 'ul'));
     if (challenge) {
-      parts.push(el('p', { class: 'challenge' }, [el('strong', { text: 'Build it: ' }), challenge]));
+      parts.push(el('p', { class: 'challenge' }, [el('strong', { text: t('buildIt') + ': ' }), challenge]));
     }
     if (papers.length) {
-      parts.push(el('p', { class: 'hint', text: 'Original sources' }));
+      parts.push(el('p', { class: 'hint', text: t('originalSources') }));
       parts.push(
         el(
           'ul',
