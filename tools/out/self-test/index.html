@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Self-test</title></head>
+<body>
+  <div class="bench">
+    <canvas id="c" width="200" height="200"></canvas>
+    <div class="readouts">
+      <div class="ro"><label>Val</label><span id="ro-val">0</span></div>
+    </div>
+    <input type="range" id="inert-slider" min="0" max="100" value="50">
+    <output for="inert-slider">50</output>
+    <button id="inert-btn">Inert Button</button>
+  </div>
+  <script>
+    // Draw something to canvas so it's not blank
+    const ctx = document.getElementById('c').getContext('2d');
+    ctx.fillStyle = '#333'; ctx.fillRect(0,0,200,200);
+    ctx.fillStyle = '#f00'; ctx.fillRect(20,20,50,50);
+    // Neither the slider nor the button changes readout or canvas.
+    // The slider's output updates only on value change (which is its own label, excluded).
+    document.getElementById('inert-slider').addEventListener('input', (e) => {
+      document.querySelector('output[for="inert-slider"]').textContent = e.target.value;
+    });
+  </script>
+</body></html>

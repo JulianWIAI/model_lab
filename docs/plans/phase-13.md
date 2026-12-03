@@ -79,12 +79,12 @@ The existing `auctions` bench (at `economics/game-theory/auctions`) models the *
 | Mechanism design | Added R(0,1)=0, R(1/2,1)=1/4, R(0,3)=1/2; added Bulow-Klemperer check; added first-price revenue equivalence MC; added MC SD check; added limits section |
 | Bayesian cognitive | Changed from flat-prior to proper Gaussian prior (σs=100); verified reviewer formula r=10001/√20001, P≈0.9860; added quadrature as independent algorithm; added model-averaged estimate; corrected Körding et al. last author to Shams |
 | Matching law | Added VI feedback formula r=λB/(λ+B); added equal-local-rates melioration derivation; added VR exclusive preference simulation; removed "optimal" and "inflection"; added VI/VR contrast note |
-| R17 (new rule) | Added R17: reviewer-formula discrepancies reported as R8 table in anchors output |
-| R18 (new rule) | Added R18: all B2 items verified independently in anchors v2 |
+| R19 (new rule) | Added R19: reviewer-formula discrepancies reported as R8 table in anchors output |
+| R20 (new rule) | Added R20: all B2 items verified independently in anchors v2 |
 
 ---
 
-## Rules R1–R18
+## Rules R1–R20
 
 - **R1 Anchor first.** Before any bench plan is shown, every formula gets an independent numerical check (brute-force simulation, high-precision recomputation or a different algorithm). The result is printed in the plan next to the expected value.
 - **R2 Tolerances.** Deterministic checks: 1e-10 unless the algorithm limits it. Stochastic checks: 4 × the analytic standard error of the statistic, derived in a comment. Never tune a seed or tolerance to pass. Numerical checks must also pass when dt or h is halved (convergence), not only at the chosen step.
@@ -96,14 +96,16 @@ The existing `auctions` bench (at `economics/game-theory/auctions`) models the *
 - **R8 Anchor disagreements.** If an anchor in the prompt looks wrong, stop and report the discrepancy before implementing.
 - **R9 Visual checks.** `npm run smoke` is the visual regression check. Before each bench commit: `npm run smoke -- --bench <id>`; the catalog entry is part of that commit. Any commit touching `js/core`, `js/ui`, theme tokens, or CSS: full `npm run smoke`. End of a phase: full run; put the counts per failure type in the phase report. The full run must finish in under 3 minutes. `tests/theme-tokens.test.js` and `tests/no-hardcoded-colours.test.js` run in `npm test`. Never claim a visual result without a smoke run or a screenshot. If no browser is available, write "not run in a browser".
 - **R10 Predict answers.** Every Predict question has a numerical answer asserted in the anchors script with a derived tolerance. "Yes/no" is not a Predict answer; rephrase to a quantity.
-- **R11 Independent agent review.** After all bench commits: spawn a separate agent with a written brief (stored in `docs/reviews/<phase>-agent-brief.md`). Record findings in `docs/reviews/<phase>-agent-findings.md`). MED/HIGH issues: fix before tagging or justify in writing.
+- **R11 Independent agent review.** After all bench commits: spawn a separate agent with a written brief (stored in `docs/reviews/<phase>-agent-brief.md`). Record findings in `docs/reviews/<phase>-agent-findings.md`). The reviewer must state its identity and the brief file path. The reviewer must also check the science of any changed benches. MED/HIGH issues: fix before tagging or justify in writing.
 - **R12 Test audit.** Run `tools/gen-test-audit.mjs` to classify every test as PRESENT (tight numeric assertion, derived tolerance) / WEAK (right thing, loose tolerance) / MISSING (important property not tested). Headline totals must equal per-file table sums. MISSING counts properties, not tests.
 - **R13 Mutation check.** For every numeric/stochastic test, name the WRONG IMPLEMENTATION the test must reject (frozen model, ×2, ×1/2, wrong sign, haploid vs diploid, per-person vs total value, swapped formulas) and run it in the script: assert (a) the test fails for it, (b) tolerance < gap. Comparing the correct model at two parameter values is not a mutation check.
 - **R14 Measured coverage.** Run `node --test --experimental-test-coverage` after every phase; paste uncovered lines per new model file. Every branch needs a test with an assertion. A typed matrix is not coverage.
 - **R15 No uncontrolled approximations.** An approximation (normal-for-binomial, table lookup, truncated series) needs a tested error bound. No silent clamping in samplers or integrators.
 - **R16 Shared tolerances.** Tolerances in test files and anchors scripts come from `tools/tolerances.mjs`. Mutation-check gaps use the same constants.
-- **R17 R8 table in anchors.** The anchors script must print a summary R8 discrepancy table at the end listing every reviewer fact that was found incorrect or needed correction. If a value was confirmed correct, it need not appear in the table.
-- **R18 B2 independent verification.** All reviewer facts from B2 must be independently computed in the anchors script from scratch; no copying of reviewer values into assertions without independent derivation.
+- **R17 Control-effect.** Every interactive element (input, select, button, [role=button|radio|tab], [tabindex]) in a bench has a visible effect (readout or canvas change, excluding the control's own value label) within 2 settled RAFs. Exceptions must be documented in `tests/inert-controls.json` with a model-semantic reason; bugs are fixed, not excepted.
+- **R18 Symbol labels.** No `text-transform` CSS on labels that contain physics symbols or units.
+- **R19 R8 table in anchors.** The anchors script must print a summary R8 discrepancy table at the end listing every reviewer fact that was found incorrect or needed correction. If a value was confirmed correct, it need not appear in the table.
+- **R20 Independent verification.** All B2 reviewer facts must be independently computed in the anchors script from scratch; no copying of reviewer values into assertions without independent derivation.
 
 ---
 

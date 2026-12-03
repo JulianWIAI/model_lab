@@ -1,0 +1,10 @@
+{
+  "name": "model-lab-tools",
+  "version": "1.0.0",
+  "description": "Dev tools for model-lab smoke testing",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}
