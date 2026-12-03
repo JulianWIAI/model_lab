@@ -61,6 +61,6 @@ The pre-cross block in `build()` calls `this.model.simulateLitter()`, which uses
 
 ## Items that remain OPEN (for Phase 13)
 
-- Phase 13 covers 7 new benches (see `docs/plans/phase-8.md` and `tools/anchors-phase8.mjs`)
+- Phase 13 covers 7 new benches (plan removed from the working tree; see git history — and `tools/anchors-phase8.mjs`)
 - Test audit has 49 WEAK tests across the full suite — most are pre-existing issues in files not modified in Phase 12c. None are in files I modified.
 - Coverage gaps in `perceptron.test.js` lines 155-156, 239-241, 282-283 are unreachable "success" branches in test file logic (not model file branches); acceptable.

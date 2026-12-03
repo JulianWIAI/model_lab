@@ -68,7 +68,7 @@ All 34 plan changes were applied before any bench was built.
 ID groups: G-1..G-5 (5), B1-1..B1-5 (5), B2-1..B2-3 (3), B3-1..B3-4 (4), B4-1..B4-4 (4),
 B5-1..B5-4 (4), B6-1..B6-5 (5), B7-1..B7-4 (4). Total = 5+5+3+4+4+4+5+4 = **34** changes.
 
-See `docs/plans/phase-9.md` § "Plan changes (applied 2026-10-16)" for the full table.
+plan removed from the working tree; see git history
 
 ---
 

@@ -10,7 +10,7 @@
  *
  * Note: Complex.js infra NOT added in Phase 10 — only lc-oscillator would
  *   use it, which is fewer than the required 2 benches. Complex.js moves
- *   to Phase 12 (before schrodinger-1d). See docs/plans/phase-10.md §§ infra.
+ *   to Phase 12 (before schrodinger-1d). (plan removed from the working tree; see git history)
  */
 
 function assert(cond, msg) {

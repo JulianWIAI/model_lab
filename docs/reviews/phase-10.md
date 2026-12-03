@@ -30,7 +30,7 @@ Smoke: 77 benches × 4 viewports = 308 pages; 0 failures.
 
 ## Section 1: Plan changes applied
 
-All plan changes were applied. See `docs/plans/phase-10.md` § "Plan changes (applied)".
+All plan changes were applied. plan removed from the working tree; see git history
 
 ---
 
